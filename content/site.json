@@ -1,0 +1,243 @@
+{
+  "site": {
+    "name": "Dielore",
+    "origin": "https://dielore.github.io",
+    "email": "dielore.hq@gmail.com",
+    "descriptor": "AI agents that debug chips.",
+    "tagline": "Every failure leaves knowledge.",
+    "footerTag": "building in public"
+  },
+  "links": {
+    "github": "https://github.com/dielore",
+    "linkedinCompany": "https://www.linkedin.com/company/dielore",
+    "linkedinFounder": "https://www.linkedin.com/in/khush-satyaprakash-jaisinghani-60b13a260"
+  },
+  "nav": [
+    {
+      "to": "/how-it-works",
+      "label": "How it works"
+    },
+    {
+      "to": "/open-source",
+      "label": "Open source"
+    },
+    {
+      "to": "/log",
+      "label": "Log"
+    },
+    {
+      "to": "/about",
+      "label": "About"
+    },
+    {
+      "to": "/contact",
+      "label": "Contact"
+    }
+  ],
+  "meta": {
+    "/": {
+      "title": "Dielore · AI agents that debug chips.",
+      "description": "Nightly regressions fail by the hundreds. Most failures trace back to a few real bugs. Dielore's agents are being built to find them, prove the fix and remember it."
+    },
+    "/how-it-works": {
+      "title": "How Dielore works · Dielore",
+      "description": "Five agents, one loop: triage, root cause, fix, prove, remember."
+    },
+    "/open-source": {
+      "title": "Open source · Dielore",
+      "description": "A Claude Code plugin, DieloreBench and chip-01: the open-core plan, with honest status."
+    },
+    "/log": {
+      "title": "Build log · Dielore",
+      "description": "What Dielore has built so far, newest first."
+    },
+    "/about": {
+      "title": "About · Dielore",
+      "description": "Khush Satyaprakash Jaisinghani, founder of Dielore."
+    },
+    "/contact": {
+      "title": "Contact · Dielore",
+      "description": "Write to Dielore: a short form opens your email app with the message prefilled. Nothing is sent to a server."
+    },
+    "/404": {
+      "title": "Page failed verification · Dielore",
+      "description": "This page failed verification: the requested route does not exist. Return to the Dielore home page."
+    }
+  },
+  "home": {
+    "chapters": [
+      {
+        "id": "chip",
+        "n": 1,
+        "hud": {
+          "mag": "×1",
+          "fov": "FOV 40.0 mm",
+          "bar": "10 mm",
+          "fovM": 0.04,
+          "path": "chip_top",
+          "extra": []
+        }
+      },
+      {
+        "id": "storm",
+        "n": 2,
+        "hud": {
+          "mag": "×10",
+          "fov": "FOV 4.0 mm",
+          "bar": "1 mm",
+          "fovM": 0.004,
+          "path": "chip_top",
+          "extra": [
+            "REGRESSION_NIGHTLY · 02:14 → 07:58",
+            "0 → 842 FAILING",
+            "ILLUSTRATIVE SIMULATION · SYNTHETIC EXAMPLE"
+          ]
+        }
+      },
+      {
+        "id": "cluster",
+        "n": 3,
+        "hud": {
+          "mag": "×10 → ×100",
+          "fov": "FOV 400 µm",
+          "bar": "100 µm",
+          "fovM": 0.0004,
+          "path": "chip_top.u_soc.u_axi_bridge",
+          "extra": [
+            "ILLUSTRATIVE SIMULATION · SYNTHETIC EXAMPLE"
+          ]
+        }
+      },
+      {
+        "id": "via-drop",
+        "n": 4,
+        "hud": {
+          "mag": "×100 → ×100,000",
+          "fov": "FOV 400 µm → 400 nm",
+          "bar": "100 nm",
+          "fovM": 4e-07,
+          "path": "chip_top.u_soc.u_axi_bridge.u_fifo.wr_ok",
+          "extra": [
+            "TopMetal2 → TopMetal1 → Metal5 → Metal4 → Metal3 → Metal2 → Metal1 → GatPoly",
+            "ILLUSTRATIVE SIMULATION · SYNTHETIC EXAMPLE"
+          ]
+        }
+      },
+      {
+        "id": "prove",
+        "n": 5,
+        "hud": {
+          "mag": "×100,000",
+          "fov": "FOV 400 nm",
+          "bar": "100 nm",
+          "fovM": 4e-07,
+          "path": "chip_top.u_soc.u_axi_bridge.u_fifo.wr_ok",
+          "extra": [
+            "RERUN 6/6 · ✓ PASS",
+            "ILLUSTRATIVE SIMULATION · SYNTHETIC EXAMPLE"
+          ]
+        }
+      },
+      {
+        "id": "lore",
+        "n": 6,
+        "hud": {
+          "mag": "×100,000 → ×1",
+          "fov": "FOV 400 nm → 40.0 mm",
+          "bar": "10 mm",
+          "fovM": 0.04,
+          "path": "chip_top",
+          "extra": []
+        }
+      }
+    ],
+    "chip": {
+      "pill": "IN DEVELOPMENT · BUILDING IN PUBLIC",
+      "h1": "AI agents that debug chips.",
+      "tagline": "Every failure leaves knowledge.",
+      "body": "Nightly regressions fail by the hundreds. Most failures trace back to a few real bugs. Dielore's agents are being built to find them, prove the fix and remember it.",
+      "primary": "See how it works",
+      "secondary": "Follow the build on GitHub",
+      "cue": "SCROLL TO MAGNIFY"
+    },
+    "storm": {
+      "h2": "Every morning starts here.",
+      "body": "842 failing tests overnight. Hours of logs and waveforms before anyone knows what actually broke.",
+      "legend": "1 TRAIL = 1 FAILING TEST",
+      "synthetic": "ILLUSTRATIVE SIMULATION · SYNTHETIC EXAMPLE"
+    },
+    "cluster": {
+      "h2": "842 failures. 3 real bugs.",
+      "body": "Agents group failures by signature, so you debug causes, not symptoms.",
+      "head": [
+        "CLUSTER",
+        "SIGNATURE",
+        "FAILING TESTS"
+      ],
+      "rows": [
+        {
+          "n": 1,
+          "sig": "ASSERT fifo_overflow",
+          "tests": 412
+        },
+        {
+          "n": 2,
+          "sig": "scoreboard mismatch · axi_rdata",
+          "tests": 273
+        },
+        {
+          "n": 3,
+          "sig": "X-prop on axi_rready",
+          "tests": 157
+        }
+      ]
+    },
+    "viaDrop": {
+      "h2": "The debug path.",
+      "body": "From the failing check at the edge to the line that caused it, with the evidence attached.",
+      "evidence": [
+        "first divergence @ 1,204 ns",
+        "wr_en=1 while full=1",
+        "count 4'hF → 4'h0",
+        "→ fifo.sv:42"
+      ],
+      "codeFile": "fifo.sv",
+      "code": [
+        {
+          "n": 41,
+          "kind": "ctx",
+          "text": "// accept write"
+        },
+        {
+          "n": 42,
+          "kind": "del",
+          "text": "assign wr_ok = wr_en;"
+        },
+        {
+          "n": 42,
+          "kind": "add",
+          "text": "assign wr_ok = wr_en && !full;"
+        }
+      ],
+      "proposed": "PROPOSED FIX"
+    },
+    "prove": {
+      "h2": "Prove it.",
+      "body": "Rerun only the tests that matter, and show the pass.",
+      "status": "RERUN 6/6 · ✓ PASS",
+      "fixed": "FIXED · VERIFIED WITH 6 TESTS"
+    },
+    "lore": {
+      "h2": "Lore.",
+      "body": "Each resolved bug becomes memory for the next one.",
+      "final": "Every failure leaves knowledge.",
+      "primary": "How it works",
+      "secondary": "Follow the build",
+      "again": "Watch again"
+    }
+  },
+  "notFound": {
+    "h1": "This page failed verification.",
+    "button": "Return to passing tests."
+  }
+}

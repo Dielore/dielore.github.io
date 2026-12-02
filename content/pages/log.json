@@ -1,0 +1,15 @@
+{
+  "h1": "Build log",
+  "body": "Newest on top.",
+  "empty": "No entries yet.",
+  "stackLabel": "THE BUILD, AS A CROSS-SECTION · NEWEST ON TOP",
+  "pending": "NEXT LAYER · PENDING",
+  "tracksLabel": "WHAT GETS LOGGED HERE",
+  "tracks": [
+    "Agent milestones: triage, root cause, fix, prove, remember",
+    "chip-01 on IHP SG13G2: spec to tape-out",
+    "DieloreBench: seeded bugs in open-source cores",
+    "Open-source releases of the Claude Code plugin"
+  ],
+  "follow": "Follow the build on GitHub"
+}

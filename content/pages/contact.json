@@ -1,0 +1,42 @@
+{
+  "h1": "Contact",
+  "body": "Write to Dielore. The form below opens your email app with the message prefilled.",
+  "fields": {
+    "name": "Name",
+    "email": "Email",
+    "message": "Message"
+  },
+  "assertionsLabel": "ASSERTIONS",
+  "assertions": [
+    {
+      "id": "name",
+      "text": "assert property (name.length > 0)"
+    },
+    {
+      "id": "email",
+      "text": "assert property (email has \"@\" and a domain)"
+    },
+    {
+      "id": "message",
+      "text": "assert property (message.length > 20)"
+    }
+  ],
+  "submit": "Run regression",
+  "copy": "Copy email",
+  "copied": "COPIED",
+  "privacy": "This form sends nothing to a server; it only opens your email app.",
+  "subject": "Dielore: message from the website",
+  "prompts": {
+    "name": "First, your name?",
+    "email": "And an email to reply to?",
+    "message": "What's on your mind?"
+  },
+  "hints": {
+    "name": "Required.",
+    "email": "Needs an @ and a domain.",
+    "message": "A little more than 20 characters."
+  },
+  "next": "Next",
+  "running": "RUNNING REGRESSION",
+  "done": "0 failures. Opening your mail client…"
+}

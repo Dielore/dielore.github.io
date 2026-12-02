@@ -1,0 +1,83 @@
+{
+  "pill": "IN DEVELOPMENT",
+  "h1": "How Dielore works.",
+  "body": "Five agents, one loop: triage, root cause, fix, prove, remember.",
+  "buildLabel": "THE AGENTIC BUILD",
+  "steps": [
+    {
+      "name": "triage",
+      "text": "Groups failing tests by signature into piles."
+    },
+    {
+      "name": "root-cause",
+      "text": "Walks backward from a failing check, net to net."
+    },
+    {
+      "name": "fix",
+      "text": "Proposes a two-line diff."
+    },
+    {
+      "name": "prove",
+      "text": "Reruns six tests and shows the pass."
+    },
+    {
+      "name": "remember",
+      "text": "Files the fixed module into an index."
+    }
+  ],
+  "waveform": {
+    "label": "WAVEFORM VIEWER",
+    "synthetic": "SYNTHETIC EXAMPLE",
+    "signals": [
+      "clk",
+      "rst_n",
+      "wr_en",
+      "rd_en",
+      "full",
+      "count[3:0]",
+      "wr_ptr[3:0]",
+      "wr_ok"
+    ],
+    "edge": "FAILING EDGE @ 1,204 ns · wr_en=1 & full=1 · wrap of count",
+    "noteHead": "AGENT NOTE",
+    "note": "Hypothesis: write accepted while full. `wr_ok` ignores `full` (fifo.sv:42). Evidence: all 412 tests in cluster 1 first diverge at a write-while-full edge."
+  },
+  "terminal": {
+    "label": "TERMINAL SESSION",
+    "caption": "Planned commands; names may change.",
+    "lines": [
+      "> /dielore:triage regress_0412.log",
+      "  842 failing tests → 3 signatures",
+      "  SIGNATURE                         TESTS  MODULE",
+      "  ASSERT fifo_overflow                412  u_fifo",
+      "  scoreboard mismatch · axi_rdata     273  u_axi_bridge",
+      "  X-prop on axi_rready                157  u_axi_bridge",
+      "> /dielore:rootcause 1",
+      "  hypothesis  write accepted while full",
+      "  evidence    first divergence @ 1,204 ns in 412/412 tests",
+      "  location    rtl/fifo.sv:42",
+      "> /dielore:fix 1",
+      "  - assign wr_ok = wr_en;",
+      "  + assign wr_ok = wr_en && !full;",
+      "> /dielore:prove 1",
+      "  rerun 6 tests ... 6/6 ✓ PASS"
+    ]
+  },
+  "delivery": {
+    "h2": "Delivery",
+    "rows": [
+      {
+        "text": "Open-source plugin for Verilator, cocotb and Yosys.",
+        "status": "dev"
+      },
+      {
+        "text": "Paid version for commercial simulators and large regressions.",
+        "status": "planned"
+      },
+      {
+        "text": "Private engine planned to run fully on-premise.",
+        "status": "planned"
+      }
+    ]
+  }
+}

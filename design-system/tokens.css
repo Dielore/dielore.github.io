@@ -1,0 +1,83 @@
+/* Dielore Brand v1.1 tokens (Deep Silicon ground). Generated from tokens.json for this export;
+   tokens.json is the source of truth. Dark (Ink) is the default theme;
+   add data-theme="light" (or class .theme-wafer) for Wafer. */
+
+:root {
+  --ink: #0B0F1A;
+  --white: #FFFFFF;
+  --wafer: #F5F3EE;
+  --copper: #C8793B;
+  --signal-teal: #19C2A0;
+  --surface-100: #000000;
+  --surface-200: #0A0A0B;
+  --surface-300: #141416;
+  --surface-inverse: #F5F5F5;
+  --text-primary: #FFFFFF;
+  --text-body: #ECECEC;
+  --text-muted: #9A9AA0;
+  --text-subtle: #85858B;
+  --text-inverse: #0B0F1A;
+  --copper-text: #C8793B;
+  --line-100: #1D1D20;
+  --line-200: #5E5E64;
+  --focus: #FFFFFF;
+  --pass: #19C2A0;
+  --pass-text: #19C2A0;
+  --pass-tint: #19C2A01F;
+  --fail: #F0565B;
+  --fail-tint: #F0565B1F;
+  --layer-1: #C7BF8F;
+  --layer-2: #74A6BF;
+  --layer-3: #7386AE;
+  --layer-4: #B0A6D3;
+  --layer-5: #A984A5;
+  --font-display: Geist, "General Sans", Inter, system-ui, sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --hairline: 1px;
+  --focus-ring: 2px;
+  --type-wordmark-size: 48px; --type-wordmark-line: 1; --type-wordmark-weight: 600; --type-wordmark-tracking: -0.02em;
+  --type-display-size: 64px; --type-display-line: 68px; --type-display-weight: 600; --type-display-tracking: -0.03em;
+  --type-h1-size: 40px; --type-h1-line: 46px; --type-h1-weight: 600; --type-h1-tracking: -0.02em;
+  --type-h2-size: 28px; --type-h2-line: 34px; --type-h2-weight: 600; --type-h2-tracking: -0.015em;
+  --type-h3-size: 20px; --type-h3-line: 28px; --type-h3-weight: 500; --type-h3-tracking: -0.01em;
+  --type-body-lg-size: 18px; --type-body-lg-line: 28px; --type-body-lg-weight: 400;
+  --type-body-size: 15px; --type-body-line: 24px; --type-body-weight: 400;
+  --type-body-sm-size: 13px; --type-body-sm-line: 20px; --type-body-sm-weight: 400;
+  --type-button-size: 14px; --type-button-line: 20px; --type-button-weight: 500;
+  --type-label-size: 11px; --type-label-line: 16px; --type-label-weight: 500; --type-label-tracking: 0.08em;
+  --type-data-size: 13px; --type-data-line: 20px; --type-data-weight: 400;
+  --type-code-size: 13px; --type-code-line: 21px; --type-code-weight: 400;
+}
+
+[data-theme="light"], .theme-wafer {
+  --surface-100: #F5F3EE;
+  --surface-200: #FFFFFF;
+  --surface-300: #ECE9E2;
+  --surface-inverse: #0B0F1A;
+  --text-primary: #0B0F1A;
+  --text-body: #1F2430;
+  --text-muted: #5A6272;
+  --text-subtle: #646C7C;
+  --text-inverse: #FFFFFF;
+  --copper-text: #8F521F;
+  --line-100: #DDD9D0;
+  --line-200: #8E897E;
+  --focus: #0B0F1A;
+  --pass-text: #0B7A64;
+  --pass-tint: #19C2A024;
+  --fail: #C2272D;
+  --fail-tint: #C2272D17;
+}

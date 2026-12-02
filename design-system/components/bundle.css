@@ -1,0 +1,168 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+/* Dielore v1.0 — component styles. Every value comes from tokens.css (var(--…)). */
+
+.dl-root {
+  background: var(--surface-100);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Mono label ---------- */
+.dl-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.dl-label--strong { color: var(--text-primary); }
+
+/* ---------- Button ---------- */
+.dl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  border: var(--hairline) solid transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.dl-btn:focus-visible { outline: var(--focus-ring) solid var(--focus); outline-offset: 2px; }
+.dl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.dl-btn--primary { background: var(--surface-inverse); color: var(--text-inverse); }
+.dl-btn--primary:hover:not(:disabled) { background: var(--text-primary); }
+.dl-btn--secondary { background: transparent; color: var(--text-primary); border-color: var(--line-200); }
+.dl-btn--secondary:hover:not(:disabled) { background: var(--surface-300); }
+.dl-btn--ghost { background: transparent; color: var(--text-muted); }
+.dl-btn--ghost:hover:not(:disabled) { color: var(--text-primary); background: var(--surface-300); }
+.dl-btn__kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+/* ---------- Status pill ---------- */
+.dl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--hairline) solid var(--line-100);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.dl-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.dl-pill--pass { color: var(--pass-text); background: var(--pass-tint); border-color: transparent; }
+.dl-pill--fail { color: var(--fail); background: var(--fail-tint); border-color: transparent; }
+.dl-pill--dev { color: var(--text-primary); }
+.dl-pill--dev::before { background: transparent; border: var(--hairline) solid currentColor; width: 4px; height: 4px; }
+.dl-pill--planned { color: var(--text-muted); border-style: dashed; }
+.dl-pill--planned::before { background: transparent; border: var(--hairline) dashed currentColor; width: 4px; height: 4px; }
+
+/* ---------- Card ---------- */
+.dl-card {
+  background: var(--surface-200);
+  border: var(--hairline) solid var(--line-100);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.dl-card__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin: 0;
+}
+.dl-card__body { color: var(--text-muted); font-size: 15px; line-height: 24px; margin: 0; }
+.dl-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid var(--line-100);
+}
+
+/* ---------- Code block ---------- */
+.dl-code {
+  background: var(--surface-300);
+  border: var(--hairline) solid var(--line-100);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.dl-code__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--hairline) solid var(--line-100);
+}
+.dl-code pre {
+  margin: 0;
+  padding: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 21px;
+  color: var(--text-primary);
+  overflow-x: auto;
+}
+.dl-code .k { color: var(--text-muted); }   /* keywords: quieter, not coloured */
+.dl-code .c { color: var(--text-muted); font-style: italic; } /* comments */
+.dl-code .hl { color: var(--copper-text); }  /* the ONE highlighted token */
+
+/* ---------- Log (debug trace) ---------- */
+.dl-log {
+  border: var(--hairline) solid var(--line-100);
+  border-radius: var(--radius-md);
+  background: var(--surface-200);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  overflow: hidden;
+}
+.dl-log__row {
+  display: grid;
+  grid-template-columns: 88px 64px 1fr;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--hairline) solid var(--line-100);
+  color: var(--text-body);
+}
+.dl-log__row:first-child { border-top: 0; }
+.dl-log__t { color: var(--text-subtle); }
+.dl-log__lvl { font-weight: 500; letter-spacing: 0.04em; color: var(--text-muted); }
+.dl-log__row--pass .dl-log__lvl { color: var(--pass-text); }
+.dl-log__row--fail { background: var(--fail-tint); }
+.dl-log__row--fail .dl-log__lvl { color: var(--fail); }
+.dl-log__row--fail .dl-log__t { color: var(--text-muted); }

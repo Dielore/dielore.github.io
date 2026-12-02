@@ -1,0 +1,68 @@
+{
+  "h1": "Khush Satyaprakash Jaisinghani",
+  "role": "Founder",
+  "hud": "FOUNDER · NIT WARANGAL · ECE (VLSI)",
+  "photoAlt": "Khush Satyaprakash Jaisinghani, founder of Dielore",
+  "credentialsLabel": "CREDENTIALS",
+  "credentials": [
+    "B.Tech ECE (VLSI), NIT Warangal (in progress, expected 2028)",
+    "Prev. Research Intern, IIT Bombay, with Prof. Souvik Mahapatra on CMOS reliability (BTI and HCI in sub-10 nm transistors)",
+    "STA (Synopsys PrimeTime, OpenSTA)",
+    "Verilog/SystemVerilog",
+    "Synthesis",
+    "Open-source RTL-to-GDSII (Yosys, OpenROAD, OpenLane)",
+    "Chair, IEEE Student Branch NITW"
+  ],
+  "whyLabel": "WHY THIS",
+  "why": "Honestly, it started with a simple observation: building chips is getting faster, but debugging them isn't. In every RTL and timing project I've worked on, writing the design took days, and figuring out why it broke took the rest. Big companies are throwing hundreds of millions at “AI that designs chips.” I think the real, unglamorous pain is smaller and closer: the morning after a regression, when an engineer stares at hundreds of failures that are really just a few bugs. So I'm starting narrow: one problem, done properly, built in the open where you can check every claim. Every failure leaves knowledge. Dielore is how we stop throwing it away.",
+  "talk": {
+    "h2": "Let's talk",
+    "cta": "Email",
+    "blocks": [
+      {
+        "title": "DV engineers",
+        "subject": "Dielore: DV engineer"
+      },
+      {
+        "title": "Investors and builders",
+        "subject": "Dielore: investor or builder"
+      },
+      {
+        "title": "Researchers",
+        "subject": "Dielore: researcher"
+      }
+    ],
+    "lead": "Who are you?",
+    "roles": [
+      {
+        "id": "dv",
+        "label": "DV engineer",
+        "subject": "Dielore: DV engineer",
+        "line": "Tell me about your regression mornings: what breaks, and what you'd want an agent to do first."
+      },
+      {
+        "id": "investor",
+        "label": "Investor",
+        "subject": "Dielore: investor",
+        "line": "Pre-launch and building in public. Happy to walk you through the plan and the open-core model."
+      },
+      {
+        "id": "research",
+        "label": "Researcher",
+        "subject": "Dielore: researcher",
+        "line": "Seeded-bug benchmarks, failure triage, verification agents: let's compare notes."
+      },
+      {
+        "id": "builder",
+        "label": "Builder",
+        "subject": "Dielore: builder",
+        "line": "Open tools and an open chip: ideas and contributions are welcome."
+      }
+    ],
+    "call": "Book a 20-min call",
+    "callUrl": "https://calendar.app.google/og45tQeCUDBz1mt19",
+    "email": "Email",
+    "copy": "Copy email",
+    "copied": "COPIED"
+  }
+}

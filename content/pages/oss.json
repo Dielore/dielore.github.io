@@ -1,0 +1,93 @@
+{
+  "h1": "Open source",
+  "body": "The open-core plan, with honest status.",
+  "cards": [
+    {
+      "title": "Claude Code plugin",
+      "body": "Claude Code plugin for open tools.",
+      "status": "dev",
+      "pill": "IN DEVELOPMENT",
+      "link": "GitHub"
+    },
+    {
+      "title": "DieloreBench",
+      "body": "Public benchmark of seeded bugs in open-source cores.",
+      "status": "planned",
+      "pill": "PLANNED",
+      "link": null
+    },
+    {
+      "title": "chip-01",
+      "body": "A small open chip on IHP SG13G2, designed and verified with Dielore's own agents.",
+      "status": "planned",
+      "pill": "PLANNED · SMACD 2027 OPEN-SOURCE DESIGN CHALLENGE ENTRY",
+      "link": null
+    }
+  ],
+  "chip": {
+    "label": "CHIP-01 · LAYERS (IHP SG13G2)",
+    "layers": [
+      "substrate",
+      "Activ",
+      "GatPoly",
+      "Metal1",
+      "Metal2",
+      "Metal3",
+      "Metal4",
+      "Metal5",
+      "TopMetal1",
+      "TopMetal2",
+      "pad ring"
+    ]
+  },
+  "timeline": {
+    "label": "MILESTONES",
+    "items": [
+      {
+        "text": "Spec",
+        "date": "by 14 Dec 2026"
+      },
+      {
+        "text": "RTL",
+        "date": "from 20 Dec 2026"
+      },
+      {
+        "text": "Verification with Dielore agents",
+        "date": "Dec 2026 – Jan 2027"
+      },
+      {
+        "text": "Hardening (LibreLane, IHP SG13G2), DRC/LVS clean",
+        "date": "by 24 Jan 2027"
+      },
+      {
+        "text": "Paper and repo due",
+        "date": "19 Feb 2027"
+      },
+      {
+        "text": "SMACD 2027, Seville",
+        "date": "14–17 June 2027"
+      }
+    ]
+  },
+  "carouselLabel": "THE OPEN-CORE PLAN · DRAG OR ← →",
+  "stack": {
+    "h2": "chip-01, layer by layer.",
+    "body": "A small open chip on IHP SG13G2. Scroll to open the stack; hover or tab through the layers, select one to bring it out.",
+    "hint": "Select a layer.",
+    "note": "LAYER NAMES FROM THE IHP SG13G2 PDK · ILLUSTRATIVE GEOMETRY, NOT THE CHIP-01 LAYOUT",
+    "back": "Back to the stack",
+    "desc": {
+      "substrate": "The silicon the transistors are built in. Its passivated surface is what catches the light.",
+      "Activ": "Active area: where the transistors' sources, drains and channels sit.",
+      "GatPoly": "Polysilicon: the transistor gates, drawn across the active area.",
+      "Metal1": "The first metal: local wiring inside the standard cells.",
+      "Metal2": "Routing, at right angles to the layer below; vias connect the layers.",
+      "Metal3": "Routing, alternating direction with each layer up.",
+      "Metal4": "Routing, alternating direction with each layer up.",
+      "Metal5": "The last thin routing layer.",
+      "TopMetal1": "A thick top metal: power distribution and long, low-resistance routes.",
+      "TopMetal2": "The thickest metal: the power grid and the pads' landing.",
+      "pad ring": "The I/O pads around the die edge, where the bond wires land."
+    }
+  }
+}
