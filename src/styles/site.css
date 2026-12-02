@@ -450,3 +450,48 @@ html.finale-only { --hud-top: 0px; --hud-bottom: 0px; }
 html.finale-only :is(.hud, .probe, .atmo, .trail, .footer, .probe-legend) { display: none !important; }
 html.finale-only .scroller { scrollbar-width: none; }
 html.finale-only .scroller::-webkit-scrollbar { display: none; }
+
+/* ===== The lite path: phones and touch devices (html.lite, set in index.html). Everything below is scoped to it. ===== */
+html.lite, html.lite body, html.lite #root { background: var(--surface-100); overscroll-behavior: none; }
+html.lite, html.lite body { height: auto; overflow: visible; }
+html.lite .scroller { position: static; overflow: visible; } /* the window scrolls, also on wide tablets */
+html.lite :is(.atmo, .trail, .world, .pdepth) { display: none; }
+/* text is simply there: no wipes, no typing, whatever the scripts do */
+html.lite main :is(.t-display, .t-h1, .t-h2, .t-h3) { clip-path: none !important; animation: none !important; opacity: 1 !important; }
+html.lite main :is(.t-display, .t-h1, .t-h2, .t-h3)::after { content: none !important; }
+html.lite .typed { visibility: visible !important; }
+/* home hero: the logo on the dark ground */
+html.lite .hero__stage { min-height: 32vh; min-height: 32svh; cursor: auto; background: url(/brand/dielore-symbol-white.svg) center / auto 128px no-repeat; }
+html.lite .beat--hero .hero { height: auto; }
+html.lite .hero__text .cue { display: none; } /* (nothing magnifies here) */
+html.lite .about__photo img { background: var(--surface-100); height: auto; }
+html.lite .stack3d__stage { height: auto; min-height: 0; }
+html.lite .stack3d__still { position: static; }
+html.lite .stack3d__still svg text { font-size: 17px !important; }
+html.lite :is(.stack3d__panel, .stack3d__text .body-text) { display: none; } /* (both describe the 3D interaction) */
+/* Contact still asks one question at a time (not a scroll effect); if the page never hydrates, all three show */
+html.lite-on .convo__next { display: inline-flex; }
+html.lite-on .convo:not([data-step="0"]) .convo__q[data-q="0"] .convo__next, html.lite-on .convo[data-step="2"] .convo__q[data-q="1"] .convo__next { display: none; }
+html.lite-on .convo[data-step="0"] .convo__q:is([data-q="1"], [data-q="2"]), html.lite-on .convo[data-step="1"] .convo__q[data-q="2"] { display: none; }
+html.lite-on .convo[data-all="false"][data-step="0"] .assertions__row:is([data-q="1"], [data-q="2"]),
+html.lite-on .convo[data-all="false"][data-step="1"] .assertions__row:is([data-q="0"], [data-q="2"]),
+html.lite-on .convo[data-all="false"][data-step="2"] .assertions__row:is([data-q="0"], [data-q="1"]) { display: none; }
+/* the logo forms once as it scrolls into view (Home.tsx): rings innermost first, then the name, then the line */
+html.lite .lore__lockup.is-armed g[mask] path, html.lite .lore__lockup.is-armed .lore__word, html.lite .lore__lockup.is-armed ~ .lore__tagline { opacity: 0; }
+html.lite .lore__lockup.is-play g[mask] path { animation: lite-form 600ms var(--ease-out) both; }
+html.lite .lore__lockup.is-play g[mask] path:nth-child(2) { animation-delay: 350ms; }
+html.lite .lore__lockup.is-play g[mask] path:nth-child(1) { animation-delay: 700ms; }
+html.lite .lore__lockup.is-play .lore__word { animation: lite-form 600ms var(--ease-out) 1300ms both; }
+html.lite .lore__lockup.is-play ~ .lore__tagline { animation: lite-form 600ms var(--ease-out) 1800ms both; }
+@keyframes lite-form { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (min-width: 861px) { /* wide tablets: the desktop bars are fixed, so the page clears them */
+  html.lite .main { padding-top: calc(var(--hud-top) + var(--space-12)); padding-bottom: calc(var(--hud-bottom) + var(--space-12)); }
+  html.lite .footer { margin-bottom: var(--hud-bottom); }
+}
+@media (max-width: 860px) {
+  html.lite .pf-scene .pf-scene__frame.stack3d { grid-template-columns: 1fr; }
+  html.lite .strata__t { font-size: 14px; } /* the longest label fits */
+  html.lite .main:has(.film) { padding-top: calc(var(--hud-top) + 28px); }
+}
+/* Safari before 15.4 has no svh */
+@supports not (height: 100svh) { html.lite { --frame-h: calc(100vh - var(--hud-top) - 28px); } }

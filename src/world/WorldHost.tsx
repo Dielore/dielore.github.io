@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "../router";
 import { normalizePath } from "../content";
 import { reducedMotion, onScroll, scrollTop } from "../scroll";
+import { lite } from "../lite";
 import { world, emit, subscribe, hasWebGL2 } from "./store";
 import { TIERS, type Tier } from "./tiers";
 import { LAYERS } from "./layers";
@@ -21,7 +22,7 @@ export function WorldHost() {
   useEffect(() => {
     if (!home || go || world.lost) return; // never restart after a loss
     const root = document.documentElement;
-    if (reducedMotion() || !hasWebGL2()) {
+    if (lite || reducedMotion() || !hasWebGL2()) {
       root.dataset.world = "still";
       return;
     }

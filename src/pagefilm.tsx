@@ -6,6 +6,7 @@
 // One scroll listener per hook; every frame reads all geometry first, then writes, so scrolling never forces extra
 // layouts. Reduced motion (or no JS): nothing is driven and everything shows, static (the CSS defaults are "done").
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { lite } from "./lite";
 import { onScroll, reducedMotion, viewportHeight, scrollTop } from "./scroll";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -19,8 +20,10 @@ export function usePageFilm() {
   useEffect(() => {
     if (reducedMotion()) return;
     const root = document.documentElement;
-    root.classList.add("pf-on");
-    return () => root.classList.remove("pf-on");
+    // lite: no page film; "lite-on" only says the page is hydrated (Contact then asks one question at a time)
+    const cls = lite ? "lite-on" : "pf-on";
+    root.classList.add(cls);
+    return () => root.classList.remove(cls);
   }, []);
 }
 
@@ -58,7 +61,7 @@ function addTask(t: Task) {
  *  the element rises through the frame. */
 export function useReveals(key?: unknown) {
   useEffect(() => {
-    if (reducedMotion()) return;
+    if (lite || reducedMotion()) return;
     const els = Array.from(document.querySelectorAll<HTMLElement>("main :is([data-reveal], [data-draw])"));
     const last = new Map<HTMLElement, number>();
     let rs: number[] = [], top = 0, vh = 1;
@@ -86,7 +89,7 @@ export function useScene(ref: RefObject<HTMLElement | null>, cb?: (p: number) =>
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (reducedMotion()) {
+    if (lite || reducedMotion()) {
       el.style.setProperty("--p", "1");
       cb?.(1);
       return;
@@ -117,6 +120,7 @@ export function PageDepth({ motif }: { motif: Motif }) {
   // mounted just after the page's first paint: the page swap only renders the page itself
   const [on, setOn] = useState(false);
   useEffect(() => {
+    if (lite) return; // (no backdrop on phones)
     const t = window.setTimeout(() => setOn(true), 120);
     return () => clearTimeout(t);
   }, []);

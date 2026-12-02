@@ -3,12 +3,13 @@
 // Phones: normal window scroll (keeps the browser's address bar collapsing). Lenis smooths both; off under reduced motion.
 import Lenis from "lenis";
 import { hasWebGL2 } from "./world/store";
+import { lite } from "./lite";
 
 const DESKTOP = "(min-width: 861px)";
 let lenis: Lenis | null = null;
 const subs = new Set<(y: number) => void>();
 
-export const isDesktopFrame = () => typeof matchMedia === "function" && matchMedia(DESKTOP).matches;
+export const isDesktopFrame = () => !lite && typeof matchMedia === "function" && matchMedia(DESKTOP).matches;
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function frame(): HTMLElement | null {
@@ -77,7 +78,7 @@ export function initScroll(): () => void {
   // thread can never hold it (smoothing is done on the main thread). Smoothing starts once the chip is live, the still
   // is final, or after 15 s.
   let wait = () => {};
-  if (!reducedMotion() && !rec) {
+  if (!reducedMotion() && !rec && !lite) { // (touch devices scroll natively)
     const root = document.documentElement;
     const loading = location.pathname === "/" && hasWebGL2() && root.dataset.world !== "live" && root.dataset.world !== "still";
     if (!loading) smooth();

@@ -2,7 +2,8 @@
 // on a 16 px track grid, with 45° jogs at corners, vias, and faint standard-cell row ticks either side, all in
 // white at low opacity, decaying over ~1 s. It sits beneath the page (behind text and the 3D canvas).
 // Off on touch, under reduced motion and on low-end devices. The canvas only animates while something is fading.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { lite } from "../lite";
 
 const GRID = 16;
 const LIFE = 1000; // ms
@@ -11,11 +12,13 @@ type Seg = { pts: [number, number][]; born: number; vias: [number, number][]; ro
 
 export function CursorTrail() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [none, setNone] = useState(false); // lite: no canvas at all (after hydration)
+  useEffect(() => setNone(lite), []);
   useEffect(() => {
     const fine = matchMedia("(pointer: fine)").matches;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const weak = (navigator.hardwareConcurrency ?? 8) <= 2;
-    if (!fine || reduce || weak || new URLSearchParams(location.search).has("rec")) return;
+    if (lite || !fine || reduce || weak || new URLSearchParams(location.search).has("rec")) return;
     const c = ref.current!;
     const g = c.getContext("2d")!;
     const segs: Seg[] = [];
@@ -87,5 +90,5 @@ export function CursorTrail() {
       cancelAnimationFrame(raf);
     };
   }, []);
-  return <canvas ref={ref} className="trail" aria-hidden="true" />;
+  return none ? null : <canvas ref={ref} className="trail" aria-hidden="true" />;
 }
