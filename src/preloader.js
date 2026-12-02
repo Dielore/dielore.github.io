@@ -1,7 +1,8 @@
 // Chapter 0 · the slit. Classic inline script (copied into <head> at build): runs before any module loads.
 // LOADING 000 → 100 counts real bytes of the first-frame bundle: each listed file adds its size when the browser
 // reports it finished (Resource Timing). Then a 1px line draws at the logo's debug-path height and two ink shutters part.
-// Any key, click, wheel or touch skips. Second visit in a session: a 400 ms version. ?rec: stepped via window.__slit0(ms).
+// Any key, click, wheel or touch skips. Once the first-frame files and the page's startup chunks (__BYTES.startup)
+// are in, it requests the 3D's files (__BYTES.world), so they never compete with the text. Second visit in a session: a 400 ms version. ?rec: stepped via window.__slit0(ms).
 (function () {
   var d = document.documentElement;
   var path = location.pathname;
@@ -21,20 +22,36 @@
   var LINE = fast ? 150 : 600, OPEN = fast ? 250 : 700;
   var skipAt = -1;
 
+  var startup = {}, startupLeft = (B.startup || []).length;
   function scan(list) {
     list.forEach(function (e) {
       var u = new URL(e.name, location.href).pathname;
+      if ((B.startup || []).indexOf(u) >= 0 && !startup[u]) { startup[u] = 1; startupLeft--; }
       files.forEach(function (f) { if (f.path === u && done[u] === undefined) done[u] = e.responseEnd || performance.now(); });
     });
     if (doneAt < 0 && files.every(function (f) { return done[f.path] !== undefined; })) {
       doneAt = Math.max.apply(null, files.map(function (f) { return done[f.path]; }));
     }
+    if (doneAt >= 0 && startupLeft <= 0 && !rec && typeof hint === "function") hint();
   }
   try {
     new PerformanceObserver(function (l) { scan(l.getEntries()); }).observe({ type: "resource", buffered: true });
   } catch (e) { doneAt = 0; }
   // Safety: if a listed file is never requested, stop waiting once the page has loaded (shown value stays honest).
   window.addEventListener("load", function () { setTimeout(function () { if (doneAt < 0) doneAt = performance.now(); }, 1500); });
+
+  // the first-frame files are in: now request the 3D's code and lighting data (low priority, download only)
+  var hinted = false;
+  function hint() {
+    if (hinted) return;
+    hinted = true;
+    (B.world || []).forEach(function (f) {
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = f.as; l.href = f.href; l.crossOrigin = "anonymous";
+      l.setAttribute("fetchpriority", "low");
+      document.head.appendChild(l);
+    });
+  }
 
   function bytesAt(ms) {
     var n = 0;
@@ -53,6 +70,7 @@
       cnt = el.querySelector(".slit0__n"); line = el.querySelector(".slit0__line");
       top = el.querySelector(".slit0__top"); bot = el.querySelector(".slit0__bottom");
     }
+    if (doneAt >= 0 && startupLeft <= 0 && !rec) hint();
     var start = skipAt >= 0 ? skipAt : doneAt;
     var lineDur = skipAt >= 0 ? 80 : LINE, openDur = skipAt >= 0 ? 200 : OPEN;
     var pct = doneAt >= 0 && ms >= doneAt ? 100 : Math.floor((100 * bytesAt(ms)) / total);

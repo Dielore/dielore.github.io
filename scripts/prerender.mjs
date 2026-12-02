@@ -14,18 +14,33 @@ const chunkFor = (route) => "/" + manifest[`src/pages/${pageFile[route]}.tsx`].f
 
 // Chapter 0 byte manifest: the first-frame bundle (entry JS, CSS, fonts, Chapter 1 still for this viewport).
 const size = (p) => statSync(join(dist, p)).size;
+const deps = (k, seen = new Set()) => (seen.has(k) ? seen : (seen.add(k), (manifest[k].imports ?? []).forEach((i) => deps(i, seen)), seen));
 const firstFrame = [
   ...[...template.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => ({ path: m[1] })),
   { path: chunkFor("/") },
   ...readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".woff2")).map((f) => ({ path: `/assets/${f}` })),
   ...[["1440", "desktop"], ["390", "phone"]].map(([w, media]) => ({ path: `/stills/ch1-closed-${w}.avif`, media })).filter((f) => existsSync(join(dist, f.path))),
-].map((f) => ({ ...f, size: size(f.path) }));
-const preload = `<script>window.__BYTES=${JSON.stringify({ files: firstFrame })}</script>\n    <script>${readFileSync("src/preloader.js", "utf8")}</script>`;
+].filter((f, i, a) => a.findIndex((g) => g.path === f.path) === i).map((f) => ({ ...f, size: size(f.path) }));
+// the chunks Home needs to start up: the preloader requests the 3D's files once these are in (they never slow the text)
+const startup = [...deps("src/pages/Home.tsx")].map((k) => "/" + manifest[k].file);
+const preload = () => `<script>window.__BYTES=${JSON.stringify({ files: firstFrame, startup, world: worldFiles })}</script>\n    <script>${readFileSync("src/preloader.js", "utf8")}</script>`;
+
+// Home: the 3D's code and lighting data download while the preloader runs. The preloader requests them (low priority,
+// download only: no compile) the moment the first-frame files are in, so they never compete with the text, and the
+// setup can start as soon as the headline has arrived.
+// (minus the chunks the page itself loads: a low-priority hint first would keep them low)
+const pageChunks = new Set([...deps(Object.keys(manifest).find((k) => manifest[k].isEntry)), ...deps("src/pages/Home.tsx")]);
+const lighting = ["/hdr/studio_small_09-1k.hdr", "/ltc/ltc.bin"];
+lighting.forEach((f) => { if (!existsSync(join(dist, f))) throw new Error(`prerender: ${f} is missing (looks.ts / World.tsx moved it?)`); });
+const worldFiles = [
+  ...[...deps("src/world/World.tsx")].filter((k) => !pageChunks.has(k)).map((k) => ({ href: "/" + manifest[k].file, as: "script" })),
+  ...lighting.map((href) => ({ href, as: "fetch" })),
+];
 
 const fill = (path) => {
   const { html, head } = render(path);
   return template
-    .replace("<!--preload-->", path === "/" ? preload : "")
+    .replace("<!--preload-->", path === "/" ? preload() : "")
     .replace("<!--head-->", `${head}\n    <link rel="modulepreload" crossorigin href="${chunkFor(path)}">`)
     .replace("<!--app-->", html);
 };

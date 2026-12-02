@@ -140,7 +140,7 @@ html.js .typed:not(.is-typed) { visibility: hidden; }
 /* Hero: a pinned track. Scroll through it drives t; the 3D draws behind, centred in [data-stage]. */
 .hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); align-items: center; width: 100%; height: 100%; padding-top: var(--space-8); padding-bottom: var(--space-8); }
 .hero__stage { position: relative; align-self: stretch; min-height: 0; }
-.hero__still { position: absolute; inset: 0; transition: opacity 600ms var(--ease-out); }
+.hero__still { position: absolute; inset: 0; overflow: hidden; transition: opacity 600ms var(--ease-out); }
 html[data-world="live"] .hero__still { opacity: 0; }
 
 /* WebGL world: fixed behind content, inside the frame on desktop. Never takes pointer events (scroll passes through). */
@@ -335,17 +335,28 @@ html.preload .slit0 { display: block; position: fixed; inset: 0; z-index: 80; po
 .slit0__line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--text-primary); transform: scaleX(0); transform-origin: left; }
 .slit0__count { position: absolute; left: var(--gutter); bottom: var(--space-6); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .slit0__n { color: var(--text-primary); }
-html.preload .scroller { overflow: hidden; }
 
-/* ===== Chapter 1 stills (rendered from the scene): the closed package while the scene loads,
-   the lid-off rest frame for reduced motion / no WebGL. ===== */
-.hero__still { background: center / cover no-repeat image-set(url(/stills/ch1-closed-1440.avif) type("image/avif"), url(/stills/ch1-closed-1440.webp) type("image/webp")); }
-html[data-world="still"] .hero__still { background-image: image-set(url(/stills/ch1-open-1440.avif) type("image/avif"), url(/stills/ch1-open-1440.webp) type("image/webp")); }
+/* ===== Chapter 1 stills (rendered from the scene): the entrance's first frame (closed) and its
+   rest frame (open). Reduced motion / no WebGL / context loss show the rest frame. On a first visit the entrance
+   (entrance.ts) plays on them while the 3D loads: the closed package approaches, the lid-off frame fades in as the lid
+   would lift, then a slow drift, so the hero never waits on a static frame; the live chip cross-fades in mid-move. ===== */
+.hero__img { position: absolute; inset: 0; background: center / cover no-repeat; }
+.hero__img--closed { background-image: image-set(url(/stills/ch1-closed-1440.avif) type("image/avif"), url(/stills/ch1-closed-1440.webp) type("image/webp")); transform-origin: 50.5% 50.7%; }
+/* (the rest frame loads with the entrance, not with the first frame: it is needed 1.5 s in) */
+.hero__img--open { opacity: 0; }
+:is(html.hero-enter, html[data-world="still"]) .hero__img--open { background-image: image-set(url(/stills/ch1-open-1440.avif) type("image/avif"), url(/stills/ch1-open-1440.webp) type("image/webp")); }
+html[data-world="still"] .hero__img--open { opacity: 1; }
+html.hero-enter .hero__img--closed { animation: hero-approach var(--approach) cubic-bezier(0.65, 0, 0.35, 1) both; }
+/* (the two stills are seen from slightly different angles: a short cross-fade, so they never read as a double image) */
+html.hero-enter .hero__img--open { animation: hero-lift 500ms var(--lift-at) cubic-bezier(0.33, 1, 0.68, 1) both, hero-drift 14s calc(var(--lift-at) + 500ms) ease-in-out infinite alternate; }
+@keyframes hero-approach { to { transform: translateY(3.3%) scale(2.2); } }
+@keyframes hero-lift { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes hero-drift { to { transform: scale(1.015) translateX(-0.4%); } } /* small: the live chip takes over from here */
 /* the stills are rendered without grain (it compresses badly); the same fine grain is laid over the still only */
 .hero__still::after { content: ""; position: absolute; inset: 0; background: url(/stills/grain.png); opacity: 0.06; mix-blend-mode: soft-light; pointer-events: none; }
 @media (max-width: 860px) {
-  .hero__still { background-image: image-set(url(/stills/ch1-closed-390.avif) type("image/avif"), url(/stills/ch1-closed-390.webp) type("image/webp")); }
-  html[data-world="still"] .hero__still { background-image: image-set(url(/stills/ch1-open-390.avif) type("image/avif"), url(/stills/ch1-open-390.webp) type("image/webp")); }
+  .hero__img--closed { background-image: image-set(url(/stills/ch1-closed-390.avif) type("image/avif"), url(/stills/ch1-closed-390.webp) type("image/webp")); transform-origin: 50.6% 50.8%; }
+  :is(html.hero-enter, html[data-world="still"]) .hero__img--open { background-image: image-set(url(/stills/ch1-open-390.avif) type("image/avif"), url(/stills/ch1-open-390.webp) type("image/webp")); }
 }
 
 /* ===== Home film: one pinned, scroll-scrubbed track (film mode = JS + WebGL + motion allowed) =====

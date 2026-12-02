@@ -52,6 +52,7 @@ import { world, emit, PROBE_OFF_T, snap125 } from "./store";
 import { logMagAt, elevationAt, frameTakeAt, frameCenterXAt, targetToClusterAt, sstep, viaDistUm, fallSpeedAt, VIA_LAYERS } from "./film";
 import { createDescent } from "./descent";
 import { createLogo, DEPTH as LOGO_DEPTH } from "./logo3d";
+import { APPROACH, LIGHT_UP, LIFT_AT, INTRO_LIFT, INTRO_FLOAT, INTRO_END, INTERACTIVE_AT } from "./entrance";
 import { finaleAt, finaleLayout, finaleS, FINALE_T0 } from "./finale";
 import SYMBOL_SVG from "../../design-system/assets/Logos/dielore-symbol-white.svg?raw";
 import type { TrailerState, TrailerStack } from "./trailerTypes";
@@ -73,9 +74,6 @@ import { pickTier, type Tier } from "./tiers";
 const LENS_DEG = 24; // vertical angle the stage height subtends (a long macro lens)
 const LENS_PX = 46; // q4 static lens radius, CSS px
 const DROP_UV = 1.25 / DIE_MM; // water-drop radius: 1.25 mm on the die
-export const INTRO_LIFT = 1600;
-export const INTRO_FLOAT = 1500;
-const INTRO_END = 3500 + INTRO_LIFT + INTRO_FLOAT;
 const easeIO = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeS = (x: number) => x * x * (3 - 2 * x);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -253,14 +251,13 @@ async function loadEnv(gl: WebGLRenderer, look: Look): Promise<Texture> {
 // ---------- the scene ----------
 type Model = ReturnType<typeof buildModel> & { storm: ReturnType<typeof createStorm> };
 
-const APPROACH = 3500; // ms: calm, eased approach toward the viewer as the slit opens
-const LIFT_AT = 3500;
 const lin3 = (rgb: number[]) => rgb.map((v) => Math.pow(v / 255, 2.2).toFixed(4)).join(", ");
 
 function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tier: Tier, canvasBox: () => DOMRect, onReady: () => void) {
   const look = LOOK;
   let model: Model | null = null;
   let readySent = false;
+  let lateLid: boolean | null = null; // decided on the first live frame
   let post = new Post(tier.aa, tier.dof);
   const newFluid = (t: Tier) => {
     const f = t.sim ? new FluidSim(gl, t.sim, t.dye) : null;
@@ -289,16 +286,31 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
   let frameNo = 0;
   let lights: { key: RectAreaLight; rim: RectAreaLight } | null = null;
   const tmp = new Vector3();
+  performance.mark("w:chip0");
   const descent = createDescent();
+  performance.mark("w:descent");
   // the teaser's metal stack (?trailer only: loaded on demand, never part of the site's download)
   let stack: TrailerStack | null = null, stackCam: PerspectiveCamera | null = null;
-  const logo = createLogo(SYMBOL_SVG); // the finale's symbol: exact master geometry, extruded
+  // the finale's symbol (exact master geometry, extruded): built with the rest of the film's objects, after the chip
+  // is live (recordings build it up front)
+  let logo: ReturnType<typeof createLogo> | null = null;
+  const makeLogo = () => {
+    if (logo) return logo;
+    logo = createLogo(SYMBOL_SVG);
+    logo.root.visible = false;
+    scene.add(logo.root);
+    return logo;
+  };
   const viewDir = new Vector3();
 
   // assets: textures from a worker + HDR environment → build → compile shaders asynchronously → first frame
   let alive = true;
+  let compileRest: (() => Promise<void>) | null = null;
   {
-    Promise.all([generateTextures(tier.tex, tier.tex), loadEnv(gl, look), loadLTC()]).then(async ([tx, env]) => {
+    // (performance marks "w:…": the setup stages, for timing runs)
+    const mark = <T,>(name: string) => (v: T) => (performance.mark(name), v);
+    performance.mark("w:chip");
+    Promise.all([generateTextures(tier.tex, tier.tex).then(mark("w:tex")), loadEnv(gl, look).then(mark("w:env")), loadLTC().then(mark("w:ltc"))]).then(async ([tx, env]) => {
       if (!alive) return;
       // upload one texture per frame (each is a synchronous texImage2D + mipmaps), never all in one long task
       for (const t of Object.values(tx)) {
@@ -306,6 +318,7 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
         await nextFrame();
         if (!alive) return;
       }
+      performance.mark("w:upload");
       scene.environment = env;
       scene.environmentIntensity = look.envIntensity;
       scene.environmentRotation.y = look.envRotation;
@@ -371,20 +384,34 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
 #endif`,
           );
       };
-      scene.add(m.g, descent.mesh, logo.root);
+      scene.add(m.g, descent.mesh);
+      if (world.rec || world.finaleOnly) makeLogo();
       if (world.trailer) {
         const [, st] = await Promise.all([timelineLoad, Object.values(STACK)[0]()]);
         stack = st.createStack();
         stackCam = new PerspectiveCamera();
         scene.add(stack.mesh);
       }
-      // compile every program now (the storm too, though hidden until the dolly) so nothing compiles mid-scroll
-      storm.points.visible = true;
-      logo.root.visible = true;
-      await Promise.all([post.compile(gl, scene, cam), fluid?.compile()]).catch(() => undefined);
+      performance.mark("w:built");
+      // the hero's programs first (the chip and the post chain): the chip goes live on them
       storm.points.visible = false;
-      logo.root.visible = false;
-      if (alive) model = m;
+      await post.compile(gl, scene, cam).catch(() => undefined);
+      performance.mark("w:compiled");
+      if (!alive) return;
+      model = m;
+      // then everything that only appears further down the film (the storm, the descent, the logo, the probe's fluid),
+      // in the background once the chip is interactive or the visitor scrolls: a draw waits for programs still being
+      // compiled, so this must never run ahead of the live chip's first frames. Programs are created when the call is
+      // made, so the objects are shown for that call only and never drawn.
+      compileRest = async () => {
+        compileRest = null;
+        const lg = makeLogo();
+        storm.points.visible = lg.root.visible = descent.mesh.visible = true;
+        const rest = Promise.all([gl.compileAsync(scene, cam), fluid?.compile()]);
+        storm.points.visible = lg.root.visible = descent.mesh.visible = false;
+        await rest.catch(() => undefined);
+        performance.mark("w:compiled-rest");
+      };
     });
   }
 
@@ -397,6 +424,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     // live, before the entrance begins: hold the approach's first frame (it matches the first-visit still)
     const intro = world.introMs < 0 && !world.rec ? 0 : world.introMs;
     frameNo++;
+    if (compileRest && readySent && (world.rec || intro >= INTERACTIVE_AT || t > 0.01)) void compileRest();
 
     if (!world.geo) return;
     const { stage: sr, pin } = world.geo;
@@ -411,9 +439,9 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     const hs = Math.max(1, MathUtils.lerp(sr.height, pin.height, take));
     const fullW = 2 * Math.max(cx, W - cx, 1), fullH = 2 * Math.max(cy, H - cy, 1);
 
-    // --- the entrance: a calm 3.5 s eased approach toward the viewer as the lights come up ---
+    // --- the entrance (entrance.ts): an eased approach toward the viewer as the lights come up, then the lid lifts ---
     const approach = intro < 0 ? 1 : easeIO(clamp01(intro / APPROACH));
-    const lightUp = intro < 0 ? 1 : easeS(clamp01(intro / 2800));
+    const lightUp = intro < 0 ? 1 : easeS(clamp01(intro / LIGHT_UP));
     const distMul = MathUtils.lerp(2.3, 1, approach);
     const mag = Math.pow(10, logMagAt(t)) / distMul;
     const F = 40 / mag; // ×1 = a 40 mm field across the stage height (the HUD reads this true value)
@@ -482,7 +510,9 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     }
 
     // --- lid: after the approach, lifts 6 mm (eased), then floats up and away ---
-    const li = intro < 0 ? -1 : intro - LIFT_AT;
+    // the live chip arriving after the stills have already lifted the lid (entrance.ts): its lid is simply gone
+    if (lateLid === null) lateLid = !world.rec && intro > LIFT_AT;
+    const li = intro < 0 ? -1 : lateLid ? 1e5 : intro - LIFT_AT;
     const lift = li < 0 ? 0 : easeIO(clamp01(li / INTRO_LIFT)) * 6;
     const off = li < 0 ? 0 : easeIO(clamp01((li - INTRO_LIFT) / INTRO_FLOAT));
     m.lid.position.set(off * -9, 0.74 + lift + off * 26, off * -7);
@@ -572,7 +602,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     const tr = world.trailer ? world.tr : null;
     const inFinale = tr ? !!tr.fin : t >= FINALE_T0 - 0.002;
     const fin = tr?.fin ?? finaleAt(finaleS(t, world.rec));
-    logo.update(fin, inFinale);
+    logo?.update(fin, inFinale);
     let focus = dist, dofScale = 1 - via;
     if (tr) {
       // ---- the teaser. Shots 2–3 are the metal stack, ray-traced in µm with
@@ -823,7 +853,8 @@ export default function World({ tier, onTier, active, onReady }: { tier: Tier | 
       run.current(activeNow.current);
     };
     // the tier comes from this renderer's own context (detect-gpu would otherwise create a second, costly one)
-    pickTier(gl.getContext() as WebGL2RenderingContext).then((t) => cb.current.onTier(t));
+    performance.mark("w:gl");
+    pickTier(gl.getContext() as WebGL2RenderingContext).then((t) => (performance.mark("w:tier"), cb.current.onTier(t)));
 
     if (world.rec)
       (window as unknown as { __render: unknown }).__render = (t: number, introMs: number, timeSec: number, pointer?: { x: number; y: number }) =>

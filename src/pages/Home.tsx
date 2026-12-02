@@ -410,7 +410,10 @@ export function Home() {
                 </a>
               </div>
               <div className="hero__stage" data-stage>
-                <div className="hero__still" role="img" aria-label="A packaged chip with its lid lifted, die exposed." />
+                <div className="hero__still" role="img" aria-label="A packaged chip with its lid lifted, die exposed.">
+                  <span className="hero__img hero__img--closed" />
+                  <span className="hero__img hero__img--open" />
+                </div>
               </div>
             </div>
           </article>

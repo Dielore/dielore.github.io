@@ -2,6 +2,7 @@
 // Desktop (≥861px): pages scroll inside #scroller, a frame between the HUD bars, so the bars never cover text.
 // Phones: normal window scroll (keeps the browser's address bar collapsing). Lenis smooths both; off under reduced motion.
 import Lenis from "lenis";
+import { hasWebGL2 } from "./world/store";
 
 const DESKTOP = "(min-width: 861px)";
 let lenis: Lenis | null = null;
@@ -63,18 +64,36 @@ export function initScroll(): () => void {
     subs.forEach((cb) => cb(y));
   };
   const rec = new URLSearchParams(location.search).has("rec");
-  if (!reducedMotion() && !rec) {
+  const smooth = () => {
+    if (lenis) return;
     lenis = new Lenis(
       f
         ? { wrapper: f, content: f.firstElementChild as HTMLElement, eventsTarget: f, autoRaf: true, anchors: true }
         : { autoRaf: true, anchors: true },
     );
     lenis.on("scroll", emit);
+  };
+  // While the home page's 3D sets up, the scroll stays native: the browser scrolls on its own thread, so the busy main
+  // thread can never hold it (smoothing is done on the main thread). Smoothing starts once the chip is live, the still
+  // is final, or after 15 s.
+  let wait = () => {};
+  if (!reducedMotion() && !rec) {
+    const root = document.documentElement;
+    const loading = location.pathname === "/" && hasWebGL2() && root.dataset.world !== "live" && root.dataset.world !== "still";
+    if (!loading) smooth();
+    else {
+      const go = () => (wait(), smooth());
+      const mo = new MutationObserver(() => root.dataset.world && go());
+      mo.observe(root, { attributes: true, attributeFilter: ["data-world"] });
+      const timer = window.setTimeout(go, 15000);
+      wait = () => (mo.disconnect(), clearTimeout(timer));
+    }
   }
   const target: HTMLElement | Window = f ?? window;
   target.addEventListener("scroll", emit, { passive: true });
   emit();
   return () => {
+    wait();
     target.removeEventListener("scroll", emit);
     lenis?.destroy();
     lenis = null;

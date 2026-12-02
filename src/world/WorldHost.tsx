@@ -7,8 +7,9 @@ import { reducedMotion, onScroll } from "../scroll";
 import { world, emit, subscribe, hasWebGL2 } from "./store";
 import { TIERS, type Tier } from "./tiers";
 import { LAYERS } from "./layers";
+import { APPROACH, LIFT_AT, INTERACTIVE_AT } from "./entrance";
 
-const World = lazy(() => import("./World"));
+const World = lazy(() => (performance.mark("w:import"), import("./World")));
 
 export function WorldHost() {
   const { pathname } = useLocation();
@@ -32,17 +33,16 @@ export function WorldHost() {
       root.dataset.world = "still";
       return;
     }
-    // text first: the 3D starts only once the preloader's shutters have opened and the headline has arrived, so its
-    // setup (download, textures, shader compile) never competes with the first frame of text
-    const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 400 }) : setTimeout(cb, 1));
-    let timer = 0;
-    const start = () => (timer = window.setTimeout(() => idle(() => setGo(true)), root.classList.contains("hero-in") ? 900 : 0));
-    const preloading = root.classList.contains("preload") && !world.rec;
-    if (preloading) window.addEventListener("slit0:open", start, { once: true });
-    else start();
+    // The page's HTML already downloads the 3D code and its lighting data alongside the text (scripts/prerender.mjs);
+    // the setup itself starts as soon as the headline is in, so it never delays the text. The entrance plays on the
+    // stills meanwhile, and the live chip takes over when it is ready.
+    if (root.classList.contains("hero-in")) return setGo(true);
+    const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), setGo(true)));
+    mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+    const safety = window.setTimeout(() => (mo.disconnect(), setGo(true)), 5000);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("slit0:open", start);
+      mo.disconnect();
+      clearTimeout(safety);
     };
   }, [home, go, moving]);
 
@@ -228,11 +228,18 @@ export function WorldHost() {
     };
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
-    window.addEventListener("touchstart", ts, { passive: true });
-    window.addEventListener("touchmove", tm, { passive: false });
-    window.addEventListener("touchend", te);
-    window.addEventListener("touchcancel", te);
+    // touch: only once the chip is live. Before, there is nothing to rotate or probe, and a non-passive touchmove
+    // listener would make every swipe wait for the main thread while the 3D sets up (scroll must never wait)
+    const attach = () => {
+      window.addEventListener("touchstart", ts, { passive: true });
+      window.addEventListener("touchmove", tm, { passive: false });
+      window.addEventListener("touchend", te);
+      window.addEventListener("touchcancel", te);
+    };
+    if (world.ready) attach();
+    else window.addEventListener("world:ready", attach, { once: true });
     return () => {
+      window.removeEventListener("world:ready", attach);
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
       window.removeEventListener("touchstart", ts);
@@ -263,33 +270,43 @@ export function WorldHost() {
     [],
   );
 
-  // The entrance: a calm 3.5 s approach toward the viewer, then the lid lift. It starts when the live scene is ready
-  // (and the preloader's shutters have parted). The first-visit still is the approach's first frame, so the still
-  // cross-fades into the live chip at the start of the approach. Only if the visitor has already scrolled away from
-  // the hero is the approach skipped (then only the lid lift plays).
+  // The entrance (entrance.ts): it starts the moment the headline arrives (as the preloader's shutters part), whether or
+  // not the 3D is ready. Until it is, the same move plays on the stills (html.hero-enter, site.css); the live chip then
+  // cross-fades in over the still wherever the move has got to. If the visitor has already scrolled away from the hero,
+  // the approach is skipped (only the lid lift plays). hero:enter and hero:interactive mark the two moments.
   useEffect(() => {
+    if (!home || world.rec || reducedMotion() || !hasWebGL2()) return;
     const root = document.documentElement;
-    let opening = !root.classList.contains("preload") || !!(window as unknown as { __slit0Opening?: boolean }).__slit0Opening;
+    let sent = false;
+    const interactive = () => {
+      if (sent || !world.ready || world.introMs < INTERACTIVE_AT) return;
+      sent = true;
+      window.dispatchEvent(new CustomEvent("hero:interactive"));
+    };
     const begin = () => {
-      if (world.rec || world.introMs >= 0 || !world.ready || !opening) return;
-      const t0 = performance.now() - (world.t > 0.02 ? 3500 : 0);
+      if (world.introMs >= 0) return;
+      const t0 = performance.now() - (world.t > 0.02 ? APPROACH : 0);
+      root.style.setProperty("--approach", `${APPROACH}ms`);
+      root.style.setProperty("--lift-at", `${LIFT_AT}ms`);
+      if (world.t <= 0.02) root.classList.add("hero-enter");
+      window.dispatchEvent(new CustomEvent("hero:enter"));
       const tick = () => {
         world.introMs = performance.now() - t0;
+        interactive();
         if (world.introMs < 9000) requestAnimationFrame(tick);
       };
       tick();
     };
-    const onOpening = () => {
-      opening = true;
-      begin();
-    };
-    window.addEventListener("slit0:opening", onOpening);
-    window.addEventListener("world:ready", begin);
+    // with the headline (Home adds html.hero-in as the shutters part)
+    const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), begin()));
+    if (root.classList.contains("hero-in")) begin();
+    else mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("world:ready", interactive);
     return () => {
-      window.removeEventListener("slit0:opening", onOpening);
-      window.removeEventListener("world:ready", begin);
+      mo.disconnect();
+      window.removeEventListener("world:ready", interactive);
     };
-  }, []);
+  }, [home]);
 
   const onReady = () => {
     world.ready = true;
