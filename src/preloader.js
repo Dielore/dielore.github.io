@@ -20,7 +20,7 @@
   var done = {}; // path -> responseEnd (ms since time origin)
   var doneAt = -1;
   var LINE = fast ? 150 : 600, OPEN = fast ? 250 : 700;
-  var skipAt = -1;
+  var skipAt = -1, openAt = -1;
 
   var startup = {}, startupLeft = (B.startup || []).length;
   function scan(list) {
@@ -71,7 +71,10 @@
       top = el.querySelector(".slit0__top"); bot = el.querySelector(".slit0__bottom");
     }
     if (doneAt >= 0 && startupLeft <= 0 && !rec) hint();
-    var start = skipAt >= 0 ? skipAt : doneAt;
+    // the shutters part only once the 3D chip is live (or the still has taken over), so both appear together; any input
+    // still skips, and after 12 s the page opens regardless
+    if (openAt < 0 && doneAt >= 0 && (rec || d.dataset.world || ms > 12000)) openAt = rec ? doneAt : Math.max(ms, doneAt);
+    var start = skipAt >= 0 ? skipAt : openAt;
     var lineDur = skipAt >= 0 ? 80 : LINE, openDur = skipAt >= 0 ? 200 : OPEN;
     var pct = doneAt >= 0 && ms >= doneAt ? 100 : Math.floor((100 * bytesAt(ms)) / total);
     cnt.textContent = ("00" + pct).slice(-3);

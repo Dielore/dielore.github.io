@@ -33,9 +33,9 @@ export function WorldHost() {
       return;
     }
     // The page's HTML already downloads the 3D code and its lighting data alongside the text (scripts/prerender.mjs);
-    // the setup itself starts as soon as the headline is in, so it never delays the text. The page background holds
-    // meanwhile (no still), and the live chip fades in when it is ready (site.css, .world).
-    if (root.classList.contains("hero-in")) return setGo(true);
+    // on a first load the setup starts at once, behind the preloader, which opens when the chip is live
+    // (preloader.js). Arriving from another page it starts as soon as the headline is in.
+    if (root.classList.contains("preload") || root.classList.contains("hero-in")) return setGo(true);
     const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), setGo(true)));
     mo.observe(root, { attributes: true, attributeFilter: ["class"] });
     const safety = window.setTimeout(() => (mo.disconnect(), setGo(true)), 5000);
