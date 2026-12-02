@@ -10,7 +10,7 @@ import { useSlit } from "../slit";
 import { scrollToY, scrollTop, scrollTarget, onScroll, reducedMotion } from "../scroll";
 import { world, emit, subscribe, hasWebGL2 } from "../world/store";
 import { BEATS, CHAPTER_T, FILM_LEN, beatIn, beatOut, chapterAt, layerAt, tAtP, pAtT } from "../world/film";
-import { finaleAt, finaleLayout, finaleS, play, siteS, siteT, siteRate, AUTO_S0, AUTO_S1, CHASE, FINALE_T1, LOCKUP_W, SYMBOL_W } from "../world/finale";
+import { finaleAt, finaleLayout, finaleS, play, siteS, siteT, siteRate, AUTO_S0, AUTO_S1, CHASE, FINALE_T1, SITE_T0, LOCKUP_W, SYMBOL_W } from "../world/finale";
 import LOCKUP_SVG from "../../design-system/assets/Lockup/dielore-lockup-white.svg?raw";
 import type { TrailerFinale } from "../world/trailerTypes";
 import { CLUSTERS, clockAt, failingAt, night } from "../world/stormData";
@@ -149,7 +149,7 @@ function useFilm() {
         s = Math.max(Math.min(s + self * dt, AUTO_S1), Math.min(target, s + CHASE * r * dt));
         play.s = s;
         // the page moves along with the play (never against a scroll already heading further)
-        if (self && s > target + 1e-4 && scrollTarget() < yAt(s) - 0.5) {
+        if (self && s > target + 1e-4 && scrollTarget() < yAt(s) - 0.5 && scrollTarget() > scrollTop() - 2) { // (nor over a scroll heading up)
           busy = true;
           scrollToY(yAt(s), true);
           busy = false;
@@ -281,7 +281,7 @@ function Lore({ driver, again }: { driver: { current: ((t: number) => void) | nu
           alpha = 1 - sstep(0.75, 1, fly);
         }
         // the header lockup steps aside while the finale owns the logo, and takes it back as the flight lands
-        header.style.opacity = t < 0.745 || finaleOnly ? "" : String(sstep(0.7, 1, fly));
+        header.style.opacity = t < SITE_T0 - 1e-4 || finaleOnly ? "" : String(sstep(0.7, 1, fly));
       }
       svg.style.cssText = `left:${left}px;top:${top}px;height:${size}px;width:${(size * LOCKUP_W) / SYMBOL_W}px;opacity:${alpha * (f.lockup ?? 1)}`;
       // trailer: one light crossing the wordmark (a soft band, clipped to the letterforms)

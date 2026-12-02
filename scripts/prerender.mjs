@@ -13,7 +13,7 @@ const pageFile = { "/": "Home", "/how-it-works": "HowItWorks", "/open-source": "
 const chunkFor = (route) => "/" + manifest[`src/pages/${pageFile[route]}.tsx`].file;
 
 const deps = (k, seen = new Set()) => (seen.has(k) ? seen : (seen.add(k), (manifest[k].imports ?? []).forEach((i) => deps(i, seen)), seen));
-// Home: the 3D's code and lighting data download alongside the page (low priority, download only: no compile).
+// Home: the 3D's code and lighting data download with the page.
 // (minus the chunks the page itself loads: a low-priority hint first would keep them low)
 const pageChunks = new Set([...deps(Object.keys(manifest).find((k) => manifest[k].isEntry)), ...deps("src/pages/Home.tsx")]);
 const lighting = ["/hdr/studio_small_09-1k.hdr", "/ltc/ltc.bin"];
@@ -23,7 +23,9 @@ const worldFiles = [
   ...lighting.map((href) => ({ href, as: "fetch" })),
 ];
 
-const worldHints = worldFiles.map((f) => `\n    <link rel="preload" as="${f.as}" href="${f.href}" crossorigin="anonymous" fetchpriority="low">`).join("");
+const worldHints = worldFiles
+  .map((f) => (f.as === "script" ? `\n    <link rel="modulepreload" crossorigin href="${f.href}">` : `\n    <link rel="preload" as="fetch" href="${f.href}" crossorigin="anonymous">`))
+  .join("");
 
 const fill = (path) => {
   const { html, head } = render(path);

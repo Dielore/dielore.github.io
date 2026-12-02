@@ -22,15 +22,19 @@ export const sAt = (t: number) => Math.min(FINALE_S, Math.max(0, ((t - FINALE_T0
 // at a moderate pace (~8 s, siteRate) and the page scrolls along with it. Scroll is never locked: scrolling down
 // runs the playhead faster (up to CHASE × its pace, every frame in order), scrolling up rewinds it with the scroll, and
 // it carries on forward once the scroll rests. The driver lives in Home (useFilm); the timeline itself is unchanged.
-export const AUTO_S0 = 1.0, AUTO_S1 = 17.0, CHASE = 3;
+export const AUTO_S0 = 1.4, AUTO_S1 = 17.0, CHASE = 3;
+/** Film time where the site's formation starts: the end of the zoom-out, while it is still fading (no black between).
+ *  Its first frame is already AUTO_S0: lit, the inner ring in view. */
+export const SITE_T0 = 0.73;
 /** Site playback pace (timeline seconds per second): the motion at 1.8×, the holds between beats at twice that. */
 const HOLDS: [number, number][] = [[5.6, 7.0], [8.8, 9.8], [11.8, 12.6], [14.2, 14.4]];
 export const siteRate = (s: number) => (HOLDS.some(([a, b]) => s >= a && s < b) ? 3.6 : 1.8);
-/** The site's scroll → finale second map (piecewise linear over the finale's film window): a short scroll for the
- *  light, the self-playing span (the page moves through it as it plays), a long scroll for the tagline and copper. */
-const KNOTS: [number, number][] = [[0, 0], [0.1, AUTO_S0], [0.65, AUTO_S1], [1, FINALE_S]];
+/** The site's scroll → finale second map (piecewise linear from SITE_T0): the self-playing span (the page moves through
+ *  it as it plays), then a long scroll for the tagline and copper. Before SITE_T0 there is nothing (0). */
+const KNOTS: [number, number][] = [[0, AUTO_S0], [0.65, AUTO_S1], [1, FINALE_S]];
 export function siteS(t: number) {
-  const x = Math.min(1, Math.max(0, (t - FINALE_T0) / (FINALE_T1 - FINALE_T0)));
+  if (t < SITE_T0 - 1e-4) return 0; // (scroll positions are whole pixels)
+  const x = Math.min(1, Math.max(0, (t - SITE_T0) / (FINALE_T1 - SITE_T0)));
   for (let i = 1; i < KNOTS.length; i++) {
     const [x0, s0] = KNOTS[i - 1], [x1, s1] = KNOTS[i];
     if (x <= x1) return s0 + ((x - x0) / (x1 - x0)) * (s1 - s0);
@@ -41,7 +45,7 @@ export function siteS(t: number) {
 export function siteT(s: number) {
   for (let i = 1; i < KNOTS.length; i++) {
     const [x0, s0] = KNOTS[i - 1], [x1, s1] = KNOTS[i];
-    if (s <= s1) return FINALE_T0 + (x0 + ((s - s0) / (s1 - s0)) * (x1 - x0)) * (FINALE_T1 - FINALE_T0);
+    if (s <= s1) return SITE_T0 + (x0 + ((Math.max(s, s0) - s0) / (s1 - s0)) * (x1 - x0)) * (FINALE_T1 - SITE_T0);
   }
   return FINALE_T1;
 }

@@ -316,6 +316,19 @@ html[data-world="live"] .world { opacity: 1; }
 /* HUD readouts are set exactly as the instrument prints them (units and hierarchy paths keep their case). */
 .hud-bottom, .hud-strip, .probe__t { text-transform: none; }
 
+/* ===== The opening, first load only (index.html; page changes never replay it): the teaser's line of light draws across
+   the middle, then the screen opens from it. 1 s, transforms only, over a page that is already loading. ===== */
+.opening { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; }
+.opening__half { position: absolute; left: 0; right: 0; height: 50%; background: var(--surface-100); will-change: transform; }
+.opening__half--top { top: 0; animation: opening-top 650ms cubic-bezier(0.65, 0, 0.35, 1) 350ms forwards; }
+.opening__half--bottom { bottom: 0; animation: opening-bottom 650ms cubic-bezier(0.65, 0, 0.35, 1) 350ms forwards; }
+.opening__line { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.35) 55%, #fff 99.6%, #fff 100%); animation: opening-draw 350ms cubic-bezier(0.65, 0, 0.35, 1) both, opening-fade 250ms linear 400ms forwards; }
+@keyframes opening-top { to { transform: translateY(-100%); } }
+@keyframes opening-bottom { to { transform: translateY(100%); } }
+@keyframes opening-draw { from { transform: scaleX(0); } }
+@keyframes opening-fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .opening { display: none; } }
+
 /* ===== Chapter 1 stills (rendered from the scene), both in the hero's rest framing: lid on
    (closed) and lid off (open). Fallbacks only (see .hero__still): the lid-on still at the top of the page; once the
    visitor scrolls (html.lid-off, WorldHost) the lid-off still fades in. ===== */

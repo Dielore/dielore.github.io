@@ -9,6 +9,14 @@
     <!--head-->
   </head>
   <body>
+    <div id="opening" class="opening" aria-hidden="true"><div class="opening__half opening__half--top"></div><div class="opening__half opening__half--bottom"></div><div class="opening__line"></div></div>
+    <script>
+      (function (o) {
+        if (/[?&](rec|trailer|finale)\b/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches) return o.remove();
+        o.addEventListener("animationend", function (e) { if (e.animationName === "opening-bottom") o.remove(); });
+        setTimeout(function () { o.remove(); }, 3000);
+      })(document.getElementById("opening"));
+    </script>
     <div id="root"><!--app--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

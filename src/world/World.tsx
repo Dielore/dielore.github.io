@@ -52,7 +52,7 @@ import { world, emit, PROBE_OFF_T, snap125 } from "./store";
 import { logMagAt, elevationAt, frameTakeAt, frameCenterXAt, targetToClusterAt, sstep, viaDistUm, fallSpeedAt, VIA_LAYERS, lidLiftAt, lidOffAt } from "./film";
 import { createDescent } from "./descent";
 import { createLogo, DEPTH as LOGO_DEPTH } from "./logo3d";
-import { finaleAt, finaleLayout, finaleS, FINALE_T0 } from "./finale";
+import { finaleAt, finaleLayout, finaleS, FINALE_T0, SITE_T0 } from "./finale";
 import SYMBOL_SVG from "../../design-system/assets/Logos/dielore-symbol-white.svg?raw";
 import type { TrailerState, TrailerStack } from "./trailerTypes";
 // the teaser (?trailer): its timeline and stack are loaded on demand, only where its sources are present
@@ -66,6 +66,7 @@ import { CLUSTER_POS } from "./stormData";
 import { LAYER_RGB } from "./texgen";
 import { FluidSim, type Splat } from "./fluid";
 import { generateTextures, padPositions, DIE_MM, type WorldTextures } from "./textures";
+import { FIRST_TEX } from "./texjob";
 import { LOOK, type Look } from "./looks";
 import { Post } from "./post";
 import { pickTier, type Tier } from "./tiers";
@@ -271,6 +272,7 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
     return f;
   };
   let fluid = newFluid(tier);
+  let fluidReady = false; // its programs are compiled with the rest (never on the first frame); a static lens until then
   const probeU = {
       uMask: { value: null as Texture | null },
       uLayers: { value: null as Texture | null },
@@ -312,19 +314,17 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
 
   // assets: textures from a worker + HDR environment → build → compile shaders asynchronously → first frame
   let alive = true;
+  let full: ReturnType<typeof generateTextures> | null = null; // the full-size textures, swapped in once all is compiled
   let compileRest: (() => Promise<void>) | null = null;
   {
     // (performance marks "w:…": the setup stages, for timing runs)
     const mark = <T,>(name: string) => (v: T) => (performance.mark(name), v);
     performance.mark("w:chip");
-    Promise.all([generateTextures(tier.tex, tier.tex).then(mark("w:tex")), loadEnv(gl, look).then(mark("w:env")), loadLTC().then(mark("w:ltc"))]).then(async ([tx, env]) => {
+    Promise.all([generateTextures(world.rec ? tier.tex : FIRST_TEX).then(mark("w:tex")), loadEnv(gl, look).then(mark("w:env")), loadLTC().then(mark("w:ltc"))]).then(async ([tx, env]) => {
       if (!alive) return;
-      // upload one texture per frame (each is a synchronous texImage2D + mipmaps), never all in one long task
-      for (const t of Object.values(tx)) {
-        gl.initTexture(t);
-        await nextFrame();
-        if (!alive) return;
-      }
+      // (small textures: uploading them all at once is quick; the full-size ones go up one per frame, below)
+      for (const t of Object.values(tx)) gl.initTexture(t);
+      if (!world.rec) full = generateTextures(tier.tex);
       performance.mark("w:upload");
       scene.environment = env;
       scene.environmentIntensity = look.envIntensity;
@@ -340,7 +340,6 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
       if (look.fill.intensity > 0) scene.add(new HemisphereLight(look.fill.color, "#8a8a8a", look.fill.intensity));
       const base = buildModel(tx, look, tier);
       const storm = createStorm(tier.perTrail);
-      base.g.add(storm.points);
       const m = { ...base, storm };
       probeU.uLayers.value = tx.layers;
       const [c0, c1, c2, c3] = LAYER_RGB.map(lin3);
@@ -398,7 +397,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
           .replace("#include <common>", `#include <common>\n${lensUniforms}\nvarying float vLidTop;`)
           .replace("#include <colorspace_fragment>", `#include <colorspace_fragment>\n${lensGLSL("vUv", `uOnLid * vLidTop * ${inDie}`)}`);
       };
-      scene.add(m.g, descent.mesh);
+      scene.add(m.g);
       if (world.rec || world.finaleOnly) makeLogo();
       if (world.trailer) {
         const [, st] = await Promise.all([timelineLoad, Object.values(STACK)[0]()]);
@@ -408,10 +407,11 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
       }
       performance.mark("w:built");
       // the hero's programs first (the chip and the post chain): the chip goes live on them
-      storm.points.visible = false;
       await post.compile(gl, scene, cam).catch(() => undefined);
       performance.mark("w:compiled");
       if (!alive) return;
+      base.g.add(storm.points);
+      scene.add(descent.mesh);
       model = m;
       // then everything that only appears further down the film (the storm, the descent, the logo, the probe's fluid),
       // in the background 0.8 s after the chip goes live, or once the visitor scrolls (after its 0.4 s fade-in): a draw
@@ -424,6 +424,17 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
         const rest = Promise.all([gl.compileAsync(scene, cam), fluid?.compile()]);
         storm.points.visible = lg.root.visible = descent.mesh.visible = false;
         await rest.catch(() => undefined);
+        fluidReady = true;
+        // the full-size textures, one per frame (each is a synchronous texImage2D + mipmaps), into the same objects
+        const big = await full?.catch(() => null);
+        for (const k of big ? (Object.keys(big) as (keyof typeof tx)[]) : []) {
+          if (!alive) return;
+          tx[k].dispose();
+          tx[k].image = big![k].image;
+          tx[k].needsUpdate = true;
+          gl.initTexture(tx[k]);
+          await nextFrame();
+        }
         performance.mark("w:compiled-rest");
       };
     });
@@ -562,7 +573,9 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     L.x += L.vx * dt;
     L.y += L.vy * dt;
     probeU.uLens.value.set(tx * dpr, (H - ty) * dpr, LENS_PX * dpr); // q4 static lens (screen space)
-    if (fluid) {
+    const wet = world.rec || fluidReady ? fluid : null;
+    probeU.uFluid.value = wet ? 1 : 0;
+    if (wet) {
       const splats: Splat[] = [];
       if (L.on > 0.01) {
         const n = Math.max(1, Math.ceil(Math.hypot(L.x - ux0, L.y - uy0) / (dropR * 0.2)));
@@ -576,8 +589,8 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
         }
       }
       probeU.uDropC.value.set(L.x, L.y);
-      fluid.step(dt, splats, dropR * 0.6, { x: L.x, y: L.y, vx: L.vx, vy: L.vy, on: L.on, time, r: dropR });
-      probeU.uMask.value = fluid.texture;
+      wet.step(dt, splats, dropR * 0.6, { x: L.x, y: L.y, vx: L.vx, vy: L.vy, on: L.on, time, r: dropR });
+      probeU.uMask.value = wet.texture;
     }
 
     // --- bond wires: physically right, but at ×10 their bright gold competes with the headline; from the dolly on
@@ -613,7 +626,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     // --- Chapter 6 · Lore: the logo finale, with its own camera rig and lights (the die and the descent are gone).
     //     Framing comes from finaleLayout(), the same function that places the 2D lockup, so the hand-off lines up.
     const tr = world.trailer ? world.tr : null;
-    const inFinale = tr ? !!tr.fin : t >= FINALE_T0 - 0.002;
+    const inFinale = tr ? !!tr.fin : t >= (world.rec ? FINALE_T0 - 0.002 : SITE_T0 - 1e-4);
     const fin = tr?.fin ?? finaleAt(finaleS(t, world.rec));
     logo?.update(fin, inFinale);
     let focus = dist, dofScale = 1 - via;
@@ -703,11 +716,11 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
       dofMax: tier.dof ? look.dof : 0,
       grain: tier.grain && !world.noGrain ? look.grain : 0,
       time: world.rec ? frameNo / 24 : Math.floor(time * 24) / 24,
-      refract: fluid ? 0.06 : 0,
+      refract: wet ? 0.06 : 0,
       ca: 0.07,
-      fluid: !!fluid && probeU.uProbe.value > 0,
+      fluid: !!wet && probeU.uProbe.value > 0,
       rimLight: look.rimLight * 0.6,
-      mask: fluid ? fluid.texture : null, // projected to screen by the die-coverage pass in post.ts
+      mask: wet ? wet.texture : null, // projected to screen by the die-coverage pass in post.ts
       dpr,
       scissor: { y: H - clipBottom, w: W, h: Math.max(0, clipBottom - clipTop) },
     });

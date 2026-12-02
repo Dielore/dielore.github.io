@@ -1,6 +1,6 @@
 // Main-thread side: asks the worker for texture data and wraps it in three.js DataTextures.
 import { DataTexture, LinearMipmapLinearFilter, LinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType } from "three";
-import type { Maps } from "./texgen";
+import { rawTextures } from "./texjob";
 
 export { DIE_MM, padPositions } from "./texgen";
 
@@ -27,24 +27,15 @@ export type WorldTextures = {
   layers: DataTexture;
 };
 
-export function generateTextures(dieSize: number, layerSize: number): Promise<WorldTextures> {
-  return new Promise((resolve, reject) => {
-    const w = new Worker(new URL("./texture.worker.ts", import.meta.url), { type: "module" });
-    w.onerror = (e) => reject(e);
-    w.onmessage = (e: MessageEvent<{ die: Maps; ceramic: { size: number; data: Uint8Array }; shadow: { size: number; data: Uint8Array }; layers: { size: number; data: Uint8Array } }>) => {
-      const { die, ceramic, shadow, layers } = e.data;
-      w.terminate();
-      resolve({
-        albedo: tex(die.albedo, die.size, true),
-        normal: tex(die.normal, die.size, false),
-        orm: tex(die.orm, die.size, false),
-        thick: tex(die.thick, die.size, false),
-        aniso: tex(die.aniso, die.size, false),
-        ceramicNormal: tex(ceramic.data, ceramic.size, false, true),
-        shadow: tex(shadow.data, shadow.size, false),
-        layers: tex(layers.data, layers.size, false), // palette written as-is (see World.tsx), so no colour conversion
-      });
-    };
-    w.postMessage({ die: dieSize, layers: layerSize });
-  });
+export function generateTextures(size: number): Promise<WorldTextures> {
+  return rawTextures(size).then(({ die, ceramic, shadow, layers }) => ({
+    albedo: tex(die.albedo, die.size, true),
+    normal: tex(die.normal, die.size, false),
+    orm: tex(die.orm, die.size, false),
+    thick: tex(die.thick, die.size, false),
+    aniso: tex(die.aniso, die.size, false),
+    ceramicNormal: tex(ceramic.data, ceramic.size, false, true),
+    shadow: tex(shadow.data, shadow.size, false),
+    layers: tex(layers.data, layers.size, false), // palette written as-is (see World.tsx), so no colour conversion
+  }));
 }
