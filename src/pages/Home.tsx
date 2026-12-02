@@ -8,7 +8,6 @@ import { site } from "../content";
 import { useChapterObserver, useHud } from "../hud/hudState";
 import { useSlit } from "../slit";
 import { scrollToY, scrollTop, scrollTarget, onScroll, reducedMotion } from "../scroll";
-import { lite } from "../lite";
 import { world, emit, subscribe, hasWebGL2 } from "../world/store";
 import { BEATS, CHAPTER_T, FILM_LEN, beatIn, beatOut, chapterAt, layerAt, tAtP, pAtT } from "../world/film";
 import { finaleAt, finaleLayout, finaleS, play, siteS, siteT, siteRate, AUTO_S0, AUTO_S1, CHASE, FINALE_T1, SITE_T0, LOCKUP_W, SYMBOL_W } from "../world/finale";
@@ -42,7 +41,7 @@ function Words({ text }: { text: string }) {
   );
 }
 
-const canFilm = () => !lite && !reducedMotion() && hasWebGL2();
+const canFilm = () => !reducedMotion() && hasWebGL2();
 
 function useFilm() {
   const track = useRef<HTMLElement>(null);
@@ -315,32 +314,6 @@ function Lore({ driver, again }: { driver: { current: ((t: number) => void) | nu
       if (header) header.style.opacity = "";
     };
   }, [driver]);
-  // lite: the logo forms once, on its own clock, when it scrolls into view, and stays (site.css). If this fails, the
-  // lockup simply shows formed.
-  useEffect(() => {
-    const el = r.svg.current;
-    if (!el || !lite || reducedMotion()) return;
-    let io: IntersectionObserver | undefined;
-    try {
-      io = new IntersectionObserver(
-        (es) => {
-          if (!es.some((e) => e.isIntersecting)) return;
-          io?.disconnect();
-          el.classList.remove("is-armed");
-          el.classList.add("is-play");
-        },
-        { threshold: 0.5 },
-      );
-      el.classList.add("is-armed");
-      io.observe(el);
-    } catch {
-      el.classList.remove("is-armed");
-    }
-    return () => {
-      io?.disconnect();
-      el.classList.remove("is-armed", "is-play");
-    };
-  }, []);
   const words = h.lore.final.split(" ");
   return (
     <article id="lore" className="beat beat--lore" aria-labelledby="h-lore">
@@ -407,7 +380,7 @@ function useStill() {
   const [still, setStill] = useState(false);
   useEffect(() => {
     const root = document.documentElement;
-    const check = () => setStill(!lite && (reducedMotion() || !hasWebGL2() || root.dataset.world === "still"));
+    const check = () => setStill(reducedMotion() || !hasWebGL2() || root.dataset.world === "still");
     check();
     const mo = new MutationObserver(check);
     mo.observe(root, { attributes: true, attributeFilter: ["data-world"] });
@@ -418,8 +391,6 @@ function useStill() {
 
 export function Home() {
   const still = useStill();
-  const [noCanvas, setNoCanvas] = useState(false); // (lite; set after hydration, which matches the prerendered page)
-  useEffect(() => setNoCanvas(lite), []);
   useChapterObserver(ids);
   const { cover } = useSlit();
   const f = useFilm();
@@ -468,11 +439,9 @@ export function Home() {
                 <Words text={h.storm.h2} />
               </h2>
               <p className="measure body-text reveal">{h.storm.body}</p>
-              {!noCanvas && (
-                <div className="static-only">
-                  <StormTrails />
-                </div>
-              )}
+              <div className="static-only">
+                <StormTrails />
+              </div>
               <p className="dl-label reveal film-only">{h.storm.synthetic}</p>
             </div>
           </article>

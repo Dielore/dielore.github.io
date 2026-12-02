@@ -11,7 +11,6 @@ import { Label, Pill, type Status } from "../ui/bits";
 import { LayerStack } from "../viz/LayerStack";
 import { PageDepth, usePageFilm, useReveals, useScene } from "../pagefilm";
 import { reducedMotion } from "../scroll";
-import { lite } from "../lite";
 import type { StackApi } from "../oss/ChipStack";
 
 const ChipStack = lazy(() => import("../oss/ChipStack"));
@@ -99,7 +98,7 @@ function Stack() {
   // WebGL (never with reduced motion) starts in idle time once the page has opened, so its setup runs while the
   // visitor reads the top of the page, not mid-scroll; text and the page always come first
   useEffect(() => {
-    if (lite || reducedMotion() || !("WebGL2RenderingContext" in window)) return setFlat(true);
+    if (reducedMotion() || !("WebGL2RenderingContext" in window)) return setFlat(true);
     const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 1200));
     const t = window.setTimeout(() => idle(() => setLoad(true)), 900);
     return () => clearTimeout(t);

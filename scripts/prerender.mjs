@@ -23,10 +23,8 @@ const worldFiles = [
   ...lighting.map((href) => ({ href, as: "fetch" })),
 ];
 
-// (never on the lite path: the media query is the opposite of index.html's test)
-const full = `media="(min-width: 821px) and (pointer: fine)"`;
 const worldHints = worldFiles
-  .map((f) => (f.as === "script" ? `\n    <link rel="modulepreload" crossorigin href="${f.href}" ${full}>` : `\n    <link rel="preload" as="fetch" href="${f.href}" crossorigin="anonymous" ${full}>`))
+  .map((f) => (f.as === "script" ? `\n    <link rel="modulepreload" crossorigin href="${f.href}">` : `\n    <link rel="preload" as="fetch" href="${f.href}" crossorigin="anonymous">`))
   .join("");
 
 const fill = (path) => {

@@ -6,15 +6,6 @@
     <meta name="theme-color" content="#0B0F1A" />
     <link rel="icon" type="image/svg+xml" href="/brand/dielore-symbol-white-on-ink.svg" />
     <script>document.documentElement.classList.add("js")</script>
-    <!-- phones and touch devices (iOS, iPadOS, Android) take the lite path: html.lite (src/lite.ts) -->
-    <script>
-      (function (d, n) {
-        if (matchMedia("(max-width: 820px), (pointer: coarse)").matches || /iPad|iPhone|iPod|Android/.test(n.userAgent) || (n.platform === "MacIntel" && n.maxTouchPoints > 1)) {
-          d.classList.add("lite");
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#000000");
-        }
-      })(document.documentElement, navigator);
-    </script>
     <!--head-->
   </head>
   <body>

@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "./router";
 import { reducedMotion } from "./scroll";
-import { lite } from "./lite";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -11,7 +10,6 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 export function DepositHeadings() {
   const { key } = useLocation();
   useEffect(() => {
-    if (lite) return; // headings are simply there (site.css)
     const film = document.documentElement.classList.contains("film-on");
     const els = Array.from(document.querySelectorAll<HTMLElement>("main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.is-in)")).filter((el) => !(film && el.closest(".beat")));
     const io = new IntersectionObserver(
@@ -43,7 +41,7 @@ export function useTyped(text: string, opts: { whenVisible?: boolean } = {}) {
   const prev = useRef<string | null>(null);
 
   useIsoLayoutEffect(() => {
-    if (lite || reducedMotion()) {
+    if (reducedMotion()) {
       setShown(text);
       setStarted(true);
       return;
