@@ -75,9 +75,9 @@ h1, h2, h3 { font-family: var(--font-display); color: var(--text-primary); }
 /* Headings: deposition wipe. A 1px line draws at the baseline, then the glyphs rise bottom-to-top (480 ms). */
 :is(.t-display, .t-h1, .t-h2, .t-h3) { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.is-in) { clip-path: inset(calc(100% - 1px) 100% 0 0); }
-  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3).is-in { animation: deposit 480ms var(--ease-out) both; }
-  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3).is-in::after {
+  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.hero__h1):not(.is-in) { clip-path: inset(calc(100% - 1px) 100% 0 0); }
+  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.hero__h1).is-in { animation: deposit 480ms var(--ease-out) both; }
+  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.hero__h1).is-in::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--text-primary);
     animation: deposit-line 480ms linear both; animation-delay: inherit; pointer-events: none;
   }
@@ -89,8 +89,8 @@ h1, h2, h3 { font-family: var(--font-display); color: var(--text-primary); }
 }
 @keyframes deposit-line { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.is-in) { opacity: 0; }
-  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3).is-in { opacity: 1; transition: opacity 150ms linear; }
+  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.hero__h1):not(.is-in) { opacity: 0; }
+  html.js main :is(.t-display, .t-h1, .t-h2, .t-h3):not(.hero__h1).is-in { opacity: 1; transition: opacity 150ms linear; }
 }
 
 /* Typed mono labels */
