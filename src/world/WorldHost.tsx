@@ -17,25 +17,17 @@ export function WorldHost() {
   const [tier, setTier] = useState<Tier | null>(null);
   const [visible, setVisible] = useState(true);
   const [legend, setLegend] = useState<{ x: number; y: number; deep: boolean } | null>(null);
-  const [moving, setMoving] = useState(false);
-  useEffect(() => {
-    const on = (e: Event) => setMoving((e as CustomEvent).detail !== "open");
-    window.addEventListener("slit:phase", on);
-    return () => window.removeEventListener("slit:phase", on);
-  }, []);
-
   // decide + load once, when the home page is first shown
   useEffect(() => {
-    if (!home || go || moving || world.lost) return; // never start behind a moving slit; never restart after a loss
+    if (!home || go || world.lost) return; // never restart after a loss
     const root = document.documentElement;
     if (reducedMotion() || !hasWebGL2()) {
       root.dataset.world = "still";
       return;
     }
     // The page's HTML already downloads the 3D code and its lighting data alongside the text (scripts/prerender.mjs);
-    // on a first load the setup starts at once, behind the preloader, which opens when the chip is live
-    // (preloader.js). Arriving from another page it starts as soon as the headline is in.
-    if (root.classList.contains("preload") || root.classList.contains("hero-in")) return setGo(true);
+    // the setup starts as soon as the text is up; the chip fades in when ready (site.css, .world)
+    if (root.classList.contains("hero-in")) return setGo(true);
     const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), setGo(true)));
     mo.observe(root, { attributes: true, attributeFilter: ["class"] });
     const safety = window.setTimeout(() => (mo.disconnect(), setGo(true)), 5000);
@@ -43,7 +35,7 @@ export function WorldHost() {
       mo.disconnect();
       clearTimeout(safety);
     };
-  }, [home, go, moving]);
+  }, [home, go]);
 
   // adapt down one tier when the scroll is at rest (now, or 300 ms after scrolling stops); never up
   useEffect(() => {
@@ -296,7 +288,7 @@ export function WorldHost() {
     <>
       <div className="world" data-on={home && visible ? "true" : "false"} aria-hidden="true">
         <Suspense fallback={null}>
-          <World tier={tier} onTier={setTier} active={home && visible && !moving} onReady={onReady} />
+          <World tier={tier} onTier={setTier} active={home && visible} onReady={onReady} />
         </Suspense>
       </div>
       {legend && home && (

@@ -1,5 +1,5 @@
 // Renders every route to dist/<route>/index.html (and dist/404.html) with real text, titles and meta.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -12,21 +12,8 @@ const manifest = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf
 const pageFile = { "/": "Home", "/how-it-works": "HowItWorks", "/open-source": "OpenSource", "/log": "Log", "/about": "About", "/contact": "Contact", "/404": "NotFound" };
 const chunkFor = (route) => "/" + manifest[`src/pages/${pageFile[route]}.tsx`].file;
 
-// Chapter 0 byte manifest: the first-frame bundle (entry JS, CSS, fonts). No hero still: it is a fallback only.
-const size = (p) => statSync(join(dist, p)).size;
 const deps = (k, seen = new Set()) => (seen.has(k) ? seen : (seen.add(k), (manifest[k].imports ?? []).forEach((i) => deps(i, seen)), seen));
-const firstFrame = [
-  ...[...template.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => ({ path: m[1] })),
-  { path: chunkFor("/") },
-  ...readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".woff2")).map((f) => ({ path: `/assets/${f}` })),
-].filter((f, i, a) => a.findIndex((g) => g.path === f.path) === i).map((f) => ({ ...f, size: size(f.path) }));
-// the chunks Home needs to start up: the preloader requests the 3D's files once these are in (they never slow the text)
-const startup = [...deps("src/pages/Home.tsx")].map((k) => "/" + manifest[k].file);
-const preload = () => `<script>window.__BYTES=${JSON.stringify({ files: firstFrame, startup, world: worldFiles })}</script>\n    <script>${readFileSync("src/preloader.js", "utf8")}</script>`;
-
-// Home: the 3D's code and lighting data download while the preloader runs. The preloader requests them (low priority,
-// download only: no compile) the moment the first-frame files are in, so they never compete with the text, and the
-// setup can start as soon as the headline has arrived.
+// Home: the 3D's code and lighting data download alongside the page (low priority, download only: no compile).
 // (minus the chunks the page itself loads: a low-priority hint first would keep them low)
 const pageChunks = new Set([...deps(Object.keys(manifest).find((k) => manifest[k].isEntry)), ...deps("src/pages/Home.tsx")]);
 const lighting = ["/hdr/studio_small_09-1k.hdr", "/ltc/ltc.bin"];
@@ -36,11 +23,12 @@ const worldFiles = [
   ...lighting.map((href) => ({ href, as: "fetch" })),
 ];
 
+const worldHints = worldFiles.map((f) => `\n    <link rel="preload" as="${f.as}" href="${f.href}" crossorigin="anonymous" fetchpriority="low">`).join("");
+
 const fill = (path) => {
   const { html, head } = render(path);
   return template
-    .replace("<!--preload-->", path === "/" ? preload() : "")
-    .replace("<!--head-->", `${head}\n    <link rel="modulepreload" crossorigin href="${chunkFor(path)}">`)
+    .replace("<!--head-->", `${head}\n    <link rel="modulepreload" crossorigin href="${chunkFor(path)}">${path === "/" ? worldHints : ""}`)
     .replace("<!--app-->", html);
 };
 

@@ -273,22 +273,7 @@ html[data-world="live"] .world { opacity: 1; }
 }
 
 /* ===== Slit ===== */
-.slit { position: fixed; inset: 0; z-index: 60; pointer-events: none; visibility: hidden; }
-.slit[data-phase]:not([data-phase="open"]) { visibility: visible; }
-.slit__shutter { position: absolute; left: 0; right: 0; height: 50%; background: var(--surface-100); transition: none; }
-.slit__shutter--top { top: 0; transform: translateY(-100%); }
-.slit__shutter--bottom { bottom: 0; transform: translateY(100%); }
-.slit__line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--text-primary); opacity: 0; }
-.slit__fade { position: absolute; inset: 0; background: var(--surface-100); opacity: 0; }
-.slit[data-phase="closing"] .slit__shutter { transition: transform 140ms var(--ease-in); }
-.slit[data-phase="opening"] .slit__shutter { transition: transform 220ms var(--ease-out); }
-.slit[data-phase="closing"] .slit__shutter, .slit[data-phase="closed"] .slit__shutter { transform: none; }
-.slit[data-phase="closed"] .slit__line, .slit[data-phase="closing"] .slit__line { opacity: 1; }
-.slit[data-phase="opening"] .slit__line { opacity: 0; transition: opacity 120ms; }
 @media (prefers-reduced-motion: reduce) {
-  .slit__shutter, .slit__line { display: none; }
-  .slit[data-phase="closing"] .slit__fade, .slit[data-phase="closed"] .slit__fade { opacity: 1; transition: opacity 120ms linear; }
-  .slit[data-phase="opening"] .slit__fade { transition: opacity 120ms linear; }
   html { scroll-behavior: auto; }
 }
 
@@ -330,16 +315,6 @@ html[data-world="live"] .world { opacity: 1; }
 
 /* HUD readouts are set exactly as the instrument prints them (units and hierarchy paths keep their case). */
 .hud-bottom, .hud-strip, .probe__t { text-transform: none; }
-
-/* ===== Chapter 0: the slit preloader (home, first paint; markup in index.html, logic in src/preloader.js) ===== */
-.slit0 { display: none; }
-html.preload .slit0 { display: block; position: fixed; inset: 0; z-index: 80; pointer-events: none; }
-.slit0__top, .slit0__bottom { position: absolute; left: 0; right: 0; height: 50%; background: var(--surface-100); will-change: transform; }
-.slit0__top { top: 0; }
-.slit0__bottom { bottom: 0; }
-.slit0__line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--text-primary); transform: scaleX(0); transform-origin: left; }
-.slit0__count { position: absolute; left: var(--gutter); bottom: var(--space-6); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.slit0__n { color: var(--text-primary); }
 
 /* ===== Chapter 1 stills (rendered from the scene), both in the hero's rest framing: lid on
    (closed) and lid off (open). Fallbacks only (see .hero__still): the lid-on still at the top of the page; once the
@@ -388,11 +363,6 @@ html.film-on .beat .reveal { opacity: clamp(0, calc(var(--bp, 1) * 3 - 1.4), 1);
 html.film-on .beat .reveal--late { opacity: clamp(0, calc(var(--bp, 1) * 3 - 2), 1); }
 html.film-on .beat :is(.t-display, .t-h1, .t-h2) { clip-path: none !important; animation: none !important; }
 html.film-on .beat :is(.t-display, .t-h1, .t-h2)::after { content: none !important; }
-/* hero: the headline arrives word by word as the shutters part (time-based: it is the first frame) */
-html.film-on .hero__h1 .w { opacity: 0; transition: opacity 900ms var(--ease-out); transition-delay: calc(var(--i) * 110ms + 250ms); }
-html.film-on.hero-in .hero__h1 .w { opacity: 1; }
-html.film-on .hero__text > :not(.hero__h1) { opacity: 0; transition: opacity 900ms var(--ease-out) 900ms; }
-html.film-on.hero-in .hero__text > :not(.hero__h1) { opacity: 1; }
 /* prove: reruns light in sequence, then the fix is verified */
 html.film-on #prove[data-pass="false"] .prove__label--pending { display: inline; }
 html.film-on #prove[data-pass="false"] .prove__label--pass { display: none; }
@@ -454,7 +424,7 @@ html.film-on .beat--lore { display: block; }
 html.film-on .beat--lore .chapter__in.lore { position: absolute; inset: 0; padding: 0; max-width: none; background: none; display: block; }
 html.film-on .beat--lore .chapter__in > * { max-width: none; }
 html.film-on .lore__lockup { position: absolute; margin: 0; width: auto; }
-html.film-on .lore__line { display: inline; }
+html.trailer-only .lore__line { display: inline; }
 html.film-on .lore__tagline { position: absolute; left: var(--gutter); right: var(--gutter); text-align: center; }
 html.film-on .beat--lore .lore__tagline .w { opacity: clamp(0, calc(var(--tp, 0) * (var(--n) + 2) - var(--i)), 1); }
 html.film-on .lore__site { position: absolute; inset: 0; display: block; }
@@ -464,6 +434,6 @@ html.film-on .lore__site .btn-row { position: absolute; left: 0; right: 0; top: 
 
 /* ?finale: the finale alone, full frame, no page UI (for the trailer renders) */
 html.finale-only { --hud-top: 0px; --hud-bottom: 0px; }
-html.finale-only :is(.hud, .probe, .atmo, .trail, .footer, .slit, .slit0, .probe-legend) { display: none !important; }
+html.finale-only :is(.hud, .probe, .atmo, .trail, .footer, .probe-legend) { display: none !important; }
 html.finale-only .scroller { scrollbar-width: none; }
 html.finale-only .scroller::-webkit-scrollbar { display: none; }

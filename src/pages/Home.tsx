@@ -75,6 +75,7 @@ function useFilm() {
     const stage = pin.current!.querySelector<HTMLElement>("[data-stage]")!;
     const box = (r: DOMRect) => ({ left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom });
     const calc = () => {
+      if (!track.current || !pin.current) return; // (a scroll event while the page is being swapped out)
       // reads first (track, pin, stage), then writes: one layout per scroll frame, none forced in the render loop
       const { tr, span, top } = geo();
       world.geo = { pin: box(pin.current!.getBoundingClientRect()), stage: box(stage.getBoundingClientRect()) };
@@ -139,7 +140,11 @@ function useFilm() {
         s = target;
         upAt = now;
       } else if (s < AUTO_S0) s = Math.min(target, AUTO_S0); // the light comes up on scroll; a fast scroll stops at the first ring
-      else {
+      else if (!performance.getEntriesByName("w:compiled-rest").length) {
+        play.s = Math.min(s, AUTO_S0);
+        if (!raf) raf = requestAnimationFrame(loop);
+        return;
+      } else {
         const r = siteRate(s), self = s < AUTO_S1 && now - upAt > 600 ? r : 0;
         s = Math.max(Math.min(s + self * dt, AUTO_S1), Math.min(target, s + CHASE * r * dt));
         play.s = s;
@@ -397,20 +402,8 @@ export function Home() {
     world.scrollToT(t);
   };
 
-  // hero headline reveals line by line as the shutters part (time-based: it's the first frame)
-  useEffect(() => {
-    const root = document.documentElement;
-    const show = () => root.classList.add("hero-in");
-    // the shutters may already be parting before this page mounts (fast repeat-visit preloader): check the flag too
-    const already = !root.classList.contains("preload") || (window as unknown as { __slit0Opening?: boolean }).__slit0Opening;
-    if (already) show();
-    window.addEventListener("slit0:opening", show);
-    const safety = window.setTimeout(show, 4000); // the headline is never left hidden
-    return () => {
-      window.removeEventListener("slit0:opening", show);
-      clearTimeout(safety);
-    };
-  }, []);
+  // marks the text as up (WorldHost starts the 3D from this)
+  useEffect(() => document.documentElement.classList.add("hero-in"), []);
 
   return (
     <div className="home">

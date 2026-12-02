@@ -437,7 +437,6 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     const t = world.tOverride ?? world.t;
     frameNo++;
     if (orbit0 < 0) orbit0 = world.rec ? 0 : time; // the idle orbit starts with the first live frame (as on the still)
-    if (!world.rec && document.documentElement.classList.contains("preload")) readyAt = time; // nor while the page cut opens
     if (compileRest && readySent && (world.rec || time - readyAt > (t > 0.01 ? 0.4 : 0.8))) void compileRest(); // (never inside the 400 ms fade-in)
 
     if (!world.geo) return;

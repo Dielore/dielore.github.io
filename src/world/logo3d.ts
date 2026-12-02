@@ -157,7 +157,7 @@ export function createLogo(masterSvg: string) {
 
       // the chamfer blade: it travels exactly along the cut line, entering and leaving just outside the solid; behind
       // its bright head the cut edge stays lit until the piece has parted
-      const cb = f.chamferBlade, trailOut = f.edge !== undefined ? (cb >= 1 ? f.edge : 1) : 1 - Math.min(1, Math.max(0, cf - 0.15) / 0.3);
+      const cb = f.chamferBlade, trailOut = f.edge !== undefined ? (cb >= 1 ? f.edge : 1) : 1 - Math.min(1, cf / 0.12);
       // the cut edge: white light while cutting; in the trailer the failure red, then copper, along the fresh edge
       bladeMat.color.setRGB(1, 1, 1);
       if (f.edgeRed !== undefined && cb >= 1) bladeMat.color.copy(WHITE).lerp(FAIL, f.edgeRed).lerp(COPPER, f.edgeCopper ?? 0);
@@ -179,7 +179,7 @@ export function createLogo(masterSvg: string) {
         halo.position.set(b.x, b.y, DEPTH / 2 + 0.05);
       }
       // debug-path blade: red, right → left along the cut's centre line
-      const rb = f.cutBlade, rOut = Math.max(0, 1 - (f.s - 10.6) / 0.35);
+      const rb = f.cutBlade, rOut = Math.max(0, 1 - (f.s - 10.6) / (f.edge !== undefined ? 0.35 : 0.12));
       redBlade.visible = rb > 0 && rOut > 0;
       if (redBlade.visible) {
         const x0 = 130, x1 = 130 - 70 * rb; // SVG x
@@ -189,7 +189,7 @@ export function createLogo(masterSvg: string) {
         redMat.color.copy(f.quietDebug ? WHITE : FAIL); // the trailer's second cut is quieter: white, not red
       }
       // the line that stays in the gap: red, then copper
-      redLine.visible = f.redLine > 0 && f.handoff < 1;
+      redLine.visible = f.edge !== undefined && f.redLine > 0 && f.handoff < 1; // trailer only
       redLine.position.set((cx + 2 + 120) / 2 - 60, 60 - (cy + ch / 2), 0);
       redLine.scale.set(120 - cx - 2, 0.32, 1);
       redLineMat.color.copy(FAIL).lerp(COPPER, f.copper);
