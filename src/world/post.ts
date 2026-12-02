@@ -97,7 +97,8 @@ export class Post {
   private dieMat = new ShaderMaterial({
     uniforms: { uMask: { value: null as Texture | null } },
     vertexShader: `varying vec2 vUv; varying float vUp; void main() { vUv = uv; vUp = normal.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D uMask; varying vec2 vUv; varying float vUp; void main() { gl_FragColor = vec4(texture2D(uMask, vUv).r * step(0.5, vUp), 1.0, 0.0, 1.0); }`,
+    // (the die's top face, or the closed lid's, which carries the die's UVs; outside the die's footprint there is no drop)
+    fragmentShader: `uniform sampler2D uMask; varying vec2 vUv; varying float vUp; void main() { vec2 k = step(vec2(0.0), vUv) * step(vUv, vec2(1.0)); gl_FragColor = vec4(texture2D(uMask, vUv).r * step(0.5, vUp) * k.x * k.y, 1.0, 0.0, 1.0); }`,
   });
   constructor(samples: number, taps: number) {
     this.rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples, depthTexture: new DepthTexture(4, 4) });

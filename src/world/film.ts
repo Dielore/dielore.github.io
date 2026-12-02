@@ -50,6 +50,10 @@ function keyed(keys: [number, number][], t: number) {
  *  already covered by the descent's own resolution-independent layers by ×35); Prove pulls back slightly. */
 export const logMagAt = (t: number) =>
   keyed([[0, 0.15], [0.08, 0.15], [0.12, 1], [0.24, 1.08], [0.32, 1.08], [0.4, 1.48], [0.6, 5], [0.66, 5], [0.72, 4.8], [0.745, 0], [1, 0]], t);
+/** The lid (Chapter 1): on at rest. The first scroll lifts it 6 mm (lift 0 → 1), then it floats up and away (off 0 → 1),
+ *  done well before the dolly turns the camera top-down; scrolling back lowers it again. */
+export const lidLiftAt = (t: number) => sstep(0.003, 0.025, t);
+export const lidOffAt = (t: number) => sstep(0.022, 0.06, t);
 /** Camera elevation (deg): 29° three-quarter → top-down for the dolly → 8° off top-down through the storm. */
 export const elevationAt = (t: number) => keyed([[0, 29], [0.08, 29], [0.1, 89.5], [0.12, 89.5], [0.16, 82], [0.72, 80]], t);
 /** How much the frame (not the hero column) is the stage, and the horizontal centre of the subject in that frame. */

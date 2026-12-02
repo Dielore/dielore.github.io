@@ -3,11 +3,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "../router";
 import { normalizePath } from "../content";
-import { reducedMotion, onScroll } from "../scroll";
+import { reducedMotion, onScroll, scrollTop } from "../scroll";
 import { world, emit, subscribe, hasWebGL2 } from "./store";
 import { TIERS, type Tier } from "./tiers";
 import { LAYERS } from "./layers";
-import { APPROACH, LIFT_AT, INTERACTIVE_AT } from "./entrance";
 
 const World = lazy(() => (performance.mark("w:import"), import("./World")));
 
@@ -34,8 +33,8 @@ export function WorldHost() {
       return;
     }
     // The page's HTML already downloads the 3D code and its lighting data alongside the text (scripts/prerender.mjs);
-    // the setup itself starts as soon as the headline is in, so it never delays the text. The entrance plays on the
-    // stills meanwhile, and the live chip takes over when it is ready.
+    // the setup itself starts as soon as the headline is in, so it never delays the text. The lid-on still holds the
+    // same framing meanwhile, and the live chip cross-fades in over it when it is ready.
     if (root.classList.contains("hero-in")) return setGo(true);
     const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), setGo(true)));
     mo.observe(root, { attributes: true, attributeFilter: ["class"] });
@@ -85,7 +84,7 @@ export function WorldHost() {
     let cancelled = false;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const run = async () => {
-      await wait(6000); // the entrance finishes
+      await wait(6000);
       const rows: string[] = [];
       for (const q of [1, 2, 3, 4]) {
         setTier(TIERS[q]);
@@ -270,41 +269,17 @@ export function WorldHost() {
     [],
   );
 
-  // The entrance (entrance.ts): it starts the moment the headline arrives (as the preloader's shutters part), whether or
-  // not the 3D is ready. Until it is, the same move plays on the stills (html.hero-enter, site.css); the live chip then
-  // cross-fades in over the still wherever the move has got to. If the visitor has already scrolled away from the hero,
-  // the approach is skipped (only the lid lift plays). hero:enter and hero:interactive mark the two moments.
+  // The stills follow the lid (site.css): the lid-on still at the top of the page, the lid-off still once the visitor
+  // scrolls (reduced motion, no WebGL, and while the 3D is still loading). The live chip lifts its own lid from t.
   useEffect(() => {
-    if (!home || world.rec || reducedMotion() || !hasWebGL2()) return;
+    if (!home) return;
     const root = document.documentElement;
-    let sent = false;
-    const interactive = () => {
-      if (sent || !world.ready || world.introMs < INTERACTIVE_AT) return;
-      sent = true;
-      window.dispatchEvent(new CustomEvent("hero:interactive"));
-    };
-    const begin = () => {
-      if (world.introMs >= 0) return;
-      const t0 = performance.now() - (world.t > 0.02 ? APPROACH : 0);
-      root.style.setProperty("--approach", `${APPROACH}ms`);
-      root.style.setProperty("--lift-at", `${LIFT_AT}ms`);
-      if (world.t <= 0.02) root.classList.add("hero-enter");
-      window.dispatchEvent(new CustomEvent("hero:enter"));
-      const tick = () => {
-        world.introMs = performance.now() - t0;
-        interactive();
-        if (world.introMs < 9000) requestAnimationFrame(tick);
-      };
-      tick();
-    };
-    // with the headline (Home adds html.hero-in as the shutters part)
-    const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), begin()));
-    if (root.classList.contains("hero-in")) begin();
-    else mo.observe(root, { attributes: true, attributeFilter: ["class"] });
-    window.addEventListener("world:ready", interactive);
+    const set = (y: number) => root.classList.toggle("lid-off", y > 8);
+    set(scrollTop());
+    const off = onScroll(set);
     return () => {
-      mo.disconnect();
-      window.removeEventListener("world:ready", interactive);
+      off();
+      root.classList.remove("lid-off");
     };
   }, [home]);
 

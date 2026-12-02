@@ -1,5 +1,5 @@
 // The persistent WebGL world (lazy chunk): the home film's scene, rendered with plain three.js (named imports, so the
-// bundle tree-shakes). Story layer = f(t, introMs, time). Interactive layer (parallax spring, liquid lens) adds on top
+// bundle tree-shakes). Story layer = f(t, time). Interactive layer (parallax spring, liquid lens) adds on top
 // and decays to zero. Rendering: scene → multisampled half-float target → one composite pass (post.ts).
 // ?rec: no loop; frames are stepped by window.__render.
 import { useEffect, useRef } from "react";
@@ -49,10 +49,9 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { world, emit, PROBE_OFF_T, snap125 } from "./store";
-import { logMagAt, elevationAt, frameTakeAt, frameCenterXAt, targetToClusterAt, sstep, viaDistUm, fallSpeedAt, VIA_LAYERS } from "./film";
+import { logMagAt, elevationAt, frameTakeAt, frameCenterXAt, targetToClusterAt, sstep, viaDistUm, fallSpeedAt, VIA_LAYERS, lidLiftAt, lidOffAt } from "./film";
 import { createDescent } from "./descent";
 import { createLogo, DEPTH as LOGO_DEPTH } from "./logo3d";
-import { APPROACH, LIGHT_UP, LIFT_AT, INTRO_LIFT, INTRO_FLOAT, INTRO_END, INTERACTIVE_AT } from "./entrance";
 import { finaleAt, finaleLayout, finaleS, FINALE_T0 } from "./finale";
 import SYMBOL_SVG from "../../design-system/assets/Logos/dielore-symbol-white.svg?raw";
 import type { TrailerState, TrailerStack } from "./trailerTypes";
@@ -209,7 +208,13 @@ function buildModel(tx: WorldTextures, look: Look, tier: Tier) {
   lidMat.roughness = 0.16;
   lidMat.transparent = true;
   lidMat.side = DoubleSide;
-  const lid = new Mesh(new RoundedBoxGeometry(11.4, 0.2, 11.4, 3, 0.07), lidMat);
+  const lidGeo = new RoundedBoxGeometry(11.4, 0.2, 11.4, 3, 0.07);
+  // the lid's top face carries the die's UVs (the die's own top-face mapping, scaled to its 6 mm footprint), so the
+  // water drop, its fluid and the lens's refraction (post.ts) work on the lid exactly as on the die: an X-ray view of
+  // the silicon underneath. Same orientation as the lid's own UVs, so its anisotropic sheen is unchanged.
+  const lp = lidGeo.attributes.position, luv = lidGeo.attributes.uv, ln = lidGeo.attributes.normal;
+  for (let i = 0; i < lp.count; i++) if (ln.getY(i) > 0.5) luv.setXY(i, lp.getX(i) / DIE_MM + 0.5, 0.5 - lp.getZ(i) / DIE_MM);
+  const lid = new Mesh(lidGeo, lidMat);
   lid.position.y = 0.74;
   g.add(lid);
   return { g, die, dieTop, lid, wireMat };
@@ -257,7 +262,7 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
   const look = LOOK;
   let model: Model | null = null;
   let readySent = false;
-  let lateLid: boolean | null = null; // decided on the first live frame
+  let readyAt = 0, orbit0 = -1; // (seconds, on the frame clock)
   let post = new Post(tier.aa, tier.dof);
   const newFluid = (t: Tier) => {
     const f = t.sim ? new FluidSim(gl, t.sim, t.dye) : null;
@@ -276,6 +281,7 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
       uDropC: { value: new Vector2(0.5, 0.5) },
       uDropR: { value: DROP_UV },
       uDeep: { value: 0 },
+      uOnLid: { value: 1 }, // the drop is on the closed lid (1) or on the die (0)
   };
   const spring = { x: 0, y: 0, vx: 0, vy: 0 };
   const rot = { yaw: 0, pitch: 0, vy: 0, vp: 0 };
@@ -337,27 +343,17 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
       const m = { ...base, storm };
       probeU.uLayers.value = tx.layers;
       const [c0, c1, c2, c3] = LAYER_RGB.map(lin3);
-      m.dieTop.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, probeU);
-        sh.fragmentShader = sh.fragmentShader
-          .replace(
-            "#include <common>",
-            `#include <common>
-uniform sampler2D uMask; uniform sampler2D uLayers; uniform vec2 uRes; uniform float uProbe; uniform float uFluid; uniform vec3 uLens;
-uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform float uDeep;`,
-          )
-          .replace(
-            "#include <colorspace_fragment>",
-            `#include <colorspace_fragment>
-#ifdef USE_MAP
+      // the water drop: on the die (its map UVs), or on the lid while it is closed (the die's UVs on the lid's top face,
+      // inside the die's footprint only), showing the layout beneath
+      const lensGLSL = (uv: string, gate: string) => `
 {
   float d;
-  if (uFluid > 0.5) d = texture2D(uMask, vMapUv).r; // the drop lives in die UV space
+  if (uFluid > 0.5) d = texture2D(uMask, ${uv}).r; // the drop lives in die UV space
   else d = 1.0 - smoothstep(uLens.z * 0.92, uLens.z, distance(gl_FragCoord.xy, uLens.xy));
-  float m = smoothstep(0.42, 0.58, d) * uProbe;
+  float m = smoothstep(0.42, 0.58, d) * uProbe * (${gate});
   if (m > 0.001) {
     // the layout under the drop, magnified (deeper when held: metals fall away, transistors remain)
-    vec2 luv = uFluid > 0.5 ? uDropC + (vMapUv - uDropC) * mix(0.55, 0.3, uDeep) : vMapUv;
+    vec2 luv = uFluid > 0.5 ? uDropC + (${uv} - uDropC) * mix(0.55, 0.3, uDeep) : ${uv};
     vec4 L = texture2D(uLayers, luv * uLayerScale);
     vec3 col = vec3(0.0034, 0.0048, 0.0103); // Ink
     col = mix(col, vec3(${c0}), L.r * 0.92);
@@ -366,7 +362,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     col = mix(col, vec3(${c3}), L.a * 0.92 * (1.0 - uDeep));
     if (uFluid > 0.5) {
       // water-drop shading on a dome: darker meniscus band, caustic crescent opposite the light, crisp specular
-      vec2 q = (vMapUv - uDropC) / uDropR;
+      vec2 q = (${uv} - uDropC) / uDropR;
       float r = clamp(length(q), 0.0, 1.0);
       float h = sqrt(max(0.0, 1.0 - r * r));
       vec2 ld = normalize(vec2(-0.55, 0.6));
@@ -380,9 +376,26 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     }
     gl_FragColor.rgb = mix(gl_FragColor.rgb, col, m);
   }
-}
-#endif`,
-          );
+}`;
+      const lensUniforms = `uniform sampler2D uMask; uniform sampler2D uLayers; uniform vec2 uRes; uniform float uProbe; uniform float uFluid; uniform vec3 uLens;
+uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform float uDeep; uniform float uOnLid;`;
+      m.dieTop.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, probeU);
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", `#include <common>\n${lensUniforms}`)
+          .replace("#include <colorspace_fragment>", `#include <colorspace_fragment>\n#ifdef USE_MAP${lensGLSL("vMapUv", "1.0 - uOnLid")}\n#endif`);
+      };
+      const lidMat = m.lid.material as MeshPhysicalMaterial;
+      lidMat.defines = { ...lidMat.defines, USE_UV: "" };
+      lidMat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, probeU);
+        const inDie = "step(0.0, vUv.x) * step(vUv.x, 1.0) * step(0.0, vUv.y) * step(vUv.y, 1.0)";
+        sh.vertexShader = sh.vertexShader
+          .replace("#include <common>", "#include <common>\nvarying float vLidTop;")
+          .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLidTop = step(0.5, normal.y);");
+        sh.fragmentShader = sh.fragmentShader
+          .replace("#include <common>", `#include <common>\n${lensUniforms}\nvarying float vLidTop;`)
+          .replace("#include <colorspace_fragment>", `#include <colorspace_fragment>\n${lensGLSL("vUv", `uOnLid * vLidTop * ${inDie}`)}`);
       };
       scene.add(m.g, descent.mesh);
       if (world.rec || world.finaleOnly) makeLogo();
@@ -400,7 +413,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
       if (!alive) return;
       model = m;
       // then everything that only appears further down the film (the storm, the descent, the logo, the probe's fluid),
-      // in the background once the chip is interactive or the visitor scrolls: a draw waits for programs still being
+      // in the background 0.8 s after the chip goes live, or once the visitor scrolls: a draw waits for programs still being
       // compiled, so this must never run ahead of the live chip's first frames. Programs are created when the call is
       // made, so the objects are shown for that call only and never drawn.
       compileRest = async () => {
@@ -421,10 +434,9 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     if (!m) return;
     const dt = world.rec ? 1 / 30 : Math.min(delta, 1 / 20);
     const t = world.tOverride ?? world.t;
-    // live, before the entrance begins: hold the approach's first frame (it matches the first-visit still)
-    const intro = world.introMs < 0 && !world.rec ? 0 : world.introMs;
     frameNo++;
-    if (compileRest && readySent && (world.rec || intro >= INTERACTIVE_AT || t > 0.01)) void compileRest();
+    if (orbit0 < 0) orbit0 = world.rec ? 0 : time; // the idle orbit starts with the first live frame (as on the still)
+    if (compileRest && readySent && (world.rec || t > 0.01 || time - readyAt > 0.8)) void compileRest();
 
     if (!world.geo) return;
     const { stage: sr, pin } = world.geo;
@@ -439,11 +451,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     const hs = Math.max(1, MathUtils.lerp(sr.height, pin.height, take));
     const fullW = 2 * Math.max(cx, W - cx, 1), fullH = 2 * Math.max(cy, H - cy, 1);
 
-    // --- the entrance (entrance.ts): an eased approach toward the viewer as the lights come up, then the lid lifts ---
-    const approach = intro < 0 ? 1 : easeIO(clamp01(intro / APPROACH));
-    const lightUp = intro < 0 ? 1 : easeS(clamp01(intro / LIGHT_UP));
-    const distMul = MathUtils.lerp(2.3, 1, approach);
-    const mag = Math.pow(10, logMagAt(t)) / distMul;
+    const mag = Math.pow(10, logMagAt(t));
     const F = 40 / mag; // ×1 = a 40 mm field across the stage height (the HUD reads this true value)
     const lensA = MathUtils.degToRad(LENS_DEG);
     const dist = F / 2 / Math.tan(lensA / 2);
@@ -464,14 +472,13 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     s.vy += (60 * (py - s.y) - 16 * s.vy) * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
-    const settle = easeS(clamp01((intro - INTRO_END) / 1500));
     const P = 30; // s: hold 7 · ease 8 · hold 7 · ease 8
-    const ph = ((time % P) + P) % P;
+    const ph = (((time - orbit0) % P) + P) % P;
     const drift = ph < 7 ? -1 : ph < 15 ? -1 + 2 * easeIO((ph - 7) / 8) : ph < 22 ? 1 : 1 - 2 * easeIO((ph - 22) / 8);
-    const heroAz = MathUtils.lerp(64, 36, approach) + 2.5 * drift * settle + 1.5 * s.x;
+    const heroAz = 36 + 2.5 * drift + 1.5 * s.x;
     const filmAz = Math.max(0, t - 0.12) * 28; // the camera keeps moving: a slow turn through the storm
     const az = MathUtils.degToRad(heroAz * (1 - top) + filmAz);
-    const el = MathUtils.degToRad(MathUtils.lerp(17, elev, approach) - (hero ? 1.0 * s.y : 0));
+    const el = MathUtils.degToRad(elev - (hero ? 1.0 * s.y : 0));
     const toC = targetToClusterAt(t);
     const c0 = CLUSTER_POS[0];
     const target = new Vector3(c0[0] * toC, MathUtils.lerp(-0.7, 0, clamp01(t / 0.1)) + 0.15 * toC, c0[1] * toC);
@@ -501,35 +508,40 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     m.g.rotation.set(R.pitch, R.yaw, 0);
     m.g.updateMatrixWorld();
 
-    // --- lighting follows the rig: lights come up on entry; top-down they dim (never in the die's mirror); 4–5 dimmer ---
+    // --- lighting follows the rig: top-down they dim (never in the die's mirror); 4–5 dimmer ---
     if (lights) {
       const late = 1 - 0.4 * sstep(0.4, 0.46, t);
-      lights.key.intensity = look.key.intensity * lightUp * (1 - 0.8 * top) * late;
-      lights.rim.intensity = look.rim.intensity * MathUtils.lerp(0.35, 1, lightUp) * (1 - 0.6 * top) * late;
-      scene.environmentIntensity = look.envIntensity * MathUtils.lerp(0.2, 1, lightUp) * (1 - 0.25 * top) * late;
+      lights.key.intensity = look.key.intensity * (1 - 0.8 * top) * late;
+      lights.rim.intensity = look.rim.intensity * (1 - 0.6 * top) * late;
+      scene.environmentIntensity = look.envIntensity * (1 - 0.25 * top) * late;
     }
 
-    // --- lid: after the approach, lifts 6 mm (eased), then floats up and away ---
-    // the live chip arriving after the stills have already lifted the lid (entrance.ts): its lid is simply gone
-    if (lateLid === null) lateLid = !world.rec && intro > LIFT_AT;
-    const li = intro < 0 ? -1 : lateLid ? 1e5 : intro - LIFT_AT;
-    const lift = li < 0 ? 0 : easeIO(clamp01(li / INTRO_LIFT)) * 6;
-    const off = li < 0 ? 0 : easeIO(clamp01((li - INTRO_LIFT) / INTRO_FLOAT));
-    m.lid.position.set(off * -9, 0.74 + lift + off * 26, off * -7);
+    // --- lid (film.ts): on at rest; the first scroll lifts it 6 mm, then it floats up and away ---
+    const lidOut = world.rec && world.introMs >= 1e5; // ?rec: the lid-off still, the finale and trailer renders
+    const liftK = lidOut ? 1 : lidLiftAt(t);
+    const off = lidOut ? 1 : lidOffAt(t);
+    m.lid.position.set(off * -9, 0.74 + liftK * 6 + off * 26, off * -7);
     m.lid.rotation.set(off * 0.22, 0, off * -0.16);
     (m.lid.material as MeshPhysicalMaterial).opacity = 1 - easeS(clamp01((off - 0.4) / 0.6));
     m.lid.visible = off < 1;
+    m.lid.updateMatrixWorld();
 
-    // --- the liquid lens: a water drop living on the silicon (die UV space) ---
-    const lidGone = li >= INTRO_LIFT * 0.7 || intro >= 1e5;
-    const probeOn = lidGone ? 1 - clamp01((t - (PROBE_OFF_T - 0.01)) / 0.01) : 0;
+    // --- the liquid lens: a water drop in die UV space, on the closed lid (an X-ray view of the silicon beneath) or,
+    //     once the lid is mostly lifted, on the die itself; off while the lid is in between ---
+    const onLid = liftK <= 0.001;
+    const probeOn = onLid || liftK >= 0.7 ? 1 - clamp01((t - (PROBE_OFF_T - 0.01)) / 0.01) : 0;
+    probeU.uOnLid.value = onLid ? 1 : 0;
+    // the refraction's coverage pass (post.ts, layer 1) draws whichever surface carries the drop
+    if (onLid) (m.lid.layers.enable(1), m.die.layers.disable(1));
+    else (m.lid.layers.disable(1), m.die.layers.enable(1));
     const present = world.pointer.inside || world.pointer.probing || world.rec;
     const buf = gl.getDrawingBufferSize(new Vector2());
     probeU.uRes.value.copy(buf);
     const dpr = buf.x / Math.max(1, W);
     const tx = world.pointer.x - canvasRect.left, ty = world.pointer.y - canvasRect.top;
     ray.setFromCamera(new Vector2((tx / W) * 2 - 1, -(ty / H) * 2 + 1), cam);
-    const hit = ray.intersectObject(m.die, false).find((h) => (h.face?.normal.y ?? 0) > 0.5 && h.uv);
+    const inDie = (uv?: Vector2) => !!uv && uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1;
+    const hit = ray.intersectObject(onLid ? m.lid : m.die, false).find((h) => (h.face?.normal.y ?? 0) > 0.5 && inDie(h.uv));
     const L = lens;
     if (hit?.uv) {
       if (!L.has) Object.assign(L, { x: hit.uv.x, y: hit.uv.y, vx: 0, vy: 0, has: true });
@@ -701,6 +713,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
 
     if (!readySent) {
       readySent = true;
+      readyAt = time;
       requestAnimationFrame(() => onReady());
     }
   }

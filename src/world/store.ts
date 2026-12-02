@@ -10,7 +10,8 @@ const params = typeof location === "undefined" ? new URLSearchParams() : new URL
 export const world = {
   /** Story progress (0..0.12 covers Chapter 1 and the dolly to ×10). Pure input to render(). */
   t: 0,
-  /** ms since the intro (lid lift) started; -1 = not started. */
+  /** ?rec only (window.__render's second argument): ≥ 1e5 renders the lid already gone (the lid-off still, the finale
+   *  and trailer renders); otherwise the lid follows t, as it does live. */
   introMs: -1,
   /** ?rec: deterministic stepping via window.__render */
   rec: params.has("rec"),
