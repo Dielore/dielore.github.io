@@ -361,7 +361,31 @@ function Lore({ driver, again }: { driver: { current: ((t: number) => void) | nu
   );
 }
 
+/** The hero still: a fallback only (no JS, reduced motion, no WebGL, context loss). A normal visit never renders it. */
+function HeroStill() {
+  return (
+    <div className="hero__still" role="img" aria-label="A packaged chip, lid on; scrolling lifts the lid to expose the die.">
+      <span className="hero__img hero__img--closed" />
+      <span className="hero__img hero__img--open" />
+    </div>
+  );
+}
+
+function useStill() {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const check = () => setStill(reducedMotion() || !hasWebGL2() || root.dataset.world === "still");
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(root, { attributes: true, attributeFilter: ["data-world"] });
+    return () => mo.disconnect();
+  }, []);
+  return still;
+}
+
 export function Home() {
+  const still = useStill();
   useChapterObserver(ids);
   const { cover } = useSlit();
   const f = useFilm();
@@ -410,10 +434,7 @@ export function Home() {
                 </a>
               </div>
               <div className="hero__stage" data-stage>
-                <div className="hero__still" role="img" aria-label="A packaged chip, lid on; scrolling lifts the lid to expose the die.">
-                  <span className="hero__img hero__img--closed" />
-                  <span className="hero__img hero__img--open" />
-                </div>
+                {still ? <HeroStill /> : <noscript><HeroStill /></noscript>}
               </div>
             </div>
           </article>

@@ -12,14 +12,13 @@ const manifest = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf
 const pageFile = { "/": "Home", "/how-it-works": "HowItWorks", "/open-source": "OpenSource", "/log": "Log", "/about": "About", "/contact": "Contact", "/404": "NotFound" };
 const chunkFor = (route) => "/" + manifest[`src/pages/${pageFile[route]}.tsx`].file;
 
-// Chapter 0 byte manifest: the first-frame bundle (entry JS, CSS, fonts, Chapter 1 still for this viewport).
+// Chapter 0 byte manifest: the first-frame bundle (entry JS, CSS, fonts). No hero still: it is a fallback only.
 const size = (p) => statSync(join(dist, p)).size;
 const deps = (k, seen = new Set()) => (seen.has(k) ? seen : (seen.add(k), (manifest[k].imports ?? []).forEach((i) => deps(i, seen)), seen));
 const firstFrame = [
   ...[...template.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => ({ path: m[1] })),
   { path: chunkFor("/") },
   ...readdirSync(join(dist, "assets")).filter((f) => f.endsWith(".woff2")).map((f) => ({ path: `/assets/${f}` })),
-  ...[["1440", "desktop"], ["390", "phone"]].map(([w, media]) => ({ path: `/stills/ch1-closed-${w}.avif`, media })).filter((f) => existsSync(join(dist, f.path))),
 ].filter((f, i, a) => a.findIndex((g) => g.path === f.path) === i).map((f) => ({ ...f, size: size(f.path) }));
 // the chunks Home needs to start up: the preloader requests the 3D's files once these are in (they never slow the text)
 const startup = [...deps("src/pages/Home.tsx")].map((k) => "/" + manifest[k].file);

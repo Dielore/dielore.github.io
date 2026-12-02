@@ -262,6 +262,7 @@ function createChip(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, tie
   const look = LOOK;
   let model: Model | null = null;
   let readySent = false;
+  let firstFrame: WebGLSync | null = null; // the GPU has finished the first frame (texture uploads, program links)
   let readyAt = 0, orbit0 = -1; // (seconds, on the frame clock)
   let post = new Post(tier.aa, tier.dof);
   const newFluid = (t: Tier) => {
@@ -413,9 +414,9 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
       if (!alive) return;
       model = m;
       // then everything that only appears further down the film (the storm, the descent, the logo, the probe's fluid),
-      // in the background 0.8 s after the chip goes live, or once the visitor scrolls: a draw waits for programs still being
-      // compiled, so this must never run ahead of the live chip's first frames. Programs are created when the call is
-      // made, so the objects are shown for that call only and never drawn.
+      // in the background 0.8 s after the chip goes live, or once the visitor scrolls (after its 0.4 s fade-in): a draw
+      // waits for programs still being compiled, so this must never run ahead of the live chip's first frames. Programs
+      // are created when the call is made, so the objects are shown for that call only and never drawn.
       compileRest = async () => {
         compileRest = null;
         const lg = makeLogo();
@@ -436,7 +437,7 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
     const t = world.tOverride ?? world.t;
     frameNo++;
     if (orbit0 < 0) orbit0 = world.rec ? 0 : time; // the idle orbit starts with the first live frame (as on the still)
-    if (compileRest && readySent && (world.rec || t > 0.01 || time - readyAt > 0.8)) void compileRest();
+    if (compileRest && readySent && (world.rec || time - readyAt > (t > 0.01 ? 0.4 : 0.8))) void compileRest(); // (never inside the 400 ms fade-in)
 
     if (!world.geo) return;
     const { stage: sr, pin } = world.geo;
@@ -711,10 +712,20 @@ uniform float uLayerScale; uniform vec2 uDropC; uniform float uDropR; uniform fl
       scissor: { y: H - clipBottom, w: W, h: Math.max(0, clipBottom - clipTop) },
     });
 
+    // ready (the chip fades in) once the GPU has actually finished the first frame, so the fade never runs into its
+    // texture uploads and program links; polled once per frame, never waited on
     if (!readySent) {
-      readySent = true;
-      readyAt = time;
-      requestAnimationFrame(() => onReady());
+      const c = gl.getContext() as WebGL2RenderingContext;
+      if (!world.rec && !firstFrame) {
+        firstFrame = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        c.flush();
+      }
+      if (world.rec || !firstFrame || c.getSyncParameter(firstFrame, c.SYNC_STATUS) === c.SIGNALED) {
+        if (firstFrame) c.deleteSync(firstFrame);
+        readySent = true;
+        readyAt = time;
+        requestAnimationFrame(() => onReady());
+      }
     }
   }
 

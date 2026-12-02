@@ -140,11 +140,16 @@ html.js .typed:not(.is-typed) { visibility: hidden; }
 /* Hero: a pinned track. Scroll through it drives t; the 3D draws behind, centred in [data-stage]. */
 .hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); align-items: center; width: 100%; height: 100%; padding-top: var(--space-8); padding-bottom: var(--space-8); }
 .hero__stage { position: relative; align-self: stretch; min-height: 0; }
-.hero__still { position: absolute; inset: 0; overflow: hidden; transition: opacity 600ms var(--ease-out); }
-html[data-world="live"] .hero__still { opacity: 0; }
+/* The still is a fallback only (no JS, reduced motion, no WebGL, context loss): on a normal visit it is never shown or
+   downloaded, and the page background holds until the live chip fades in. */
+.hero__still { position: absolute; inset: 0; overflow: hidden; display: none; }
+:is(html:not(.js), html[data-world="still"]) .hero__still { display: block; }
+@media (prefers-reduced-motion: reduce) { .hero__still { display: block; } }
 
-/* WebGL world: fixed behind content, inside the frame on desktop. Never takes pointer events (scroll passes through). */
-.world { position: fixed; top: var(--hud-top); bottom: var(--hud-bottom); left: 0; right: 0; z-index: -1; pointer-events: none; }
+/* WebGL world: fixed behind content, inside the frame on desktop. Never takes pointer events (scroll passes through).
+   It fades in once the first live frame is drawn (data-world="live", WorldHost). */
+.world { position: fixed; top: var(--hud-top); bottom: var(--hud-bottom); left: 0; right: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 400ms var(--ease-out); }
+html[data-world="live"] .world { opacity: 1; }
 .world[data-on="false"] { visibility: hidden; }
 .world__canvas, .world__canvas canvas { pointer-events: none !important; }
 .probe-legend { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; display: flex; flex-direction: column; gap: 4px; padding: var(--space-2) var(--space-3); background: var(--surface-100); border: var(--hairline) solid var(--line-100); border-radius: var(--radius-sm); color: var(--text-primary); }
@@ -337,20 +342,19 @@ html.preload .slit0 { display: block; position: fixed; inset: 0; z-index: 80; po
 .slit0__n { color: var(--text-primary); }
 
 /* ===== Chapter 1 stills (rendered from the scene), both in the hero's rest framing: lid on
-   (closed) and lid off (open). The lid-on still is the first frame and holds while the 3D loads; the live chip then
-   cross-fades in on the same frame. Once the visitor scrolls (html.lid-off, WorldHost) the lid-off still fades in:
-   for reduced motion, no WebGL and context loss, and while the 3D is still loading. ===== */
+   (closed) and lid off (open). Fallbacks only (see .hero__still): the lid-on still at the top of the page; once the
+   visitor scrolls (html.lid-off, WorldHost) the lid-off still fades in. ===== */
 .hero__img { position: absolute; inset: 0; background: center / cover no-repeat; }
 .hero__img--closed { background-image: image-set(url(/stills/ch1-closed-1440.avif) type("image/avif"), url(/stills/ch1-closed-1440.webp) type("image/webp")); }
-/* (the lid-off still loads only when it can be needed: never behind the live chip) */
+/* (the lid-off still loads only when it can be needed) */
 .hero__img--open { opacity: 0; transition: opacity 400ms var(--ease-out); }
-:is(html[data-world="still"], html.lid-off:not([data-world="live"])) .hero__img--open { background-image: image-set(url(/stills/ch1-open-1440.avif) type("image/avif"), url(/stills/ch1-open-1440.webp) type("image/webp")); }
+html[data-world="still"] .hero__img--open { background-image: image-set(url(/stills/ch1-open-1440.avif) type("image/avif"), url(/stills/ch1-open-1440.webp) type("image/webp")); }
 html.lid-off .hero__img--open { opacity: 1; }
 /* the stills are rendered without grain (it compresses badly); the same fine grain is laid over the still only */
 .hero__still::after { content: ""; position: absolute; inset: 0; background: url(/stills/grain.png); opacity: 0.06; mix-blend-mode: soft-light; pointer-events: none; }
 @media (max-width: 860px) {
   .hero__img--closed { background-image: image-set(url(/stills/ch1-closed-390.avif) type("image/avif"), url(/stills/ch1-closed-390.webp) type("image/webp")); }
-  :is(html[data-world="still"], html.lid-off:not([data-world="live"])) .hero__img--open { background-image: image-set(url(/stills/ch1-open-390.avif) type("image/avif"), url(/stills/ch1-open-390.webp) type("image/webp")); }
+  html[data-world="still"] .hero__img--open { background-image: image-set(url(/stills/ch1-open-390.avif) type("image/avif"), url(/stills/ch1-open-390.webp) type("image/webp")); }
 }
 
 /* ===== Home film: one pinned, scroll-scrubbed track (film mode = JS + WebGL + motion allowed) =====

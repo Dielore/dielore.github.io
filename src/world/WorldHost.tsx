@@ -33,8 +33,8 @@ export function WorldHost() {
       return;
     }
     // The page's HTML already downloads the 3D code and its lighting data alongside the text (scripts/prerender.mjs);
-    // the setup itself starts as soon as the headline is in, so it never delays the text. The lid-on still holds the
-    // same framing meanwhile, and the live chip cross-fades in over it when it is ready.
+    // the setup itself starts as soon as the headline is in, so it never delays the text. The page background holds
+    // meanwhile (no still), and the live chip fades in when it is ready (site.css, .world).
     if (root.classList.contains("hero-in")) return setGo(true);
     const mo = new MutationObserver(() => root.classList.contains("hero-in") && (mo.disconnect(), setGo(true)));
     mo.observe(root, { attributes: true, attributeFilter: ["class"] });
@@ -270,7 +270,7 @@ export function WorldHost() {
   );
 
   // The stills follow the lid (site.css): the lid-on still at the top of the page, the lid-off still once the visitor
-  // scrolls (reduced motion, no WebGL, and while the 3D is still loading). The live chip lifts its own lid from t.
+  // scrolls (no JS, reduced motion, no WebGL, context loss). The live chip lifts its own lid from t.
   useEffect(() => {
     if (!home) return;
     const root = document.documentElement;
