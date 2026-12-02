@@ -1,7 +1,7 @@
 // Open source, in the film language: the three projects on a wafer-edge arc (drag, buttons or ← →), chip-01 as a
 // live 3D layer stack that opens with scroll (hover / tab through layers, select one to bring it out, Esc to go
-// back), and the milestones drawn in as you scroll. WebGL loads only near the stack; until then (and without WebGL
-// or with reduced motion) the SVG stack is shown.
+// back), and the milestones drawn in as you scroll. The flat SVG stack is a fallback only (no JS, reduced motion,
+// no WebGL): a normal visit never renders it.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { site } from "../content";
@@ -86,6 +86,9 @@ function Stack() {
   const api = useRef<StackApi | null>(null);
   const [load, setLoad] = useState(false), [ready, setReady] = useState(false);
   const [sel, setSel] = useState<number | null>(null), [locked, setLocked] = useState(false);
+  const [flat, setFlat] = useState(false);
+  const onFail = useCallback(() => setFlat(true), []);
+  const still = <div className="stack3d__still"><LayerStack layers={o.chip.layers} /></div>;
   const explode = useRef(0);
   const onReady = useCallback(() => setReady(true), []);
   useScene(scene, (p) => {
@@ -95,7 +98,7 @@ function Stack() {
   // WebGL (never with reduced motion) starts in idle time once the page has opened, so its setup runs while the
   // visitor reads the top of the page, not mid-scroll; text and the page always come first
   useEffect(() => {
-    if (reducedMotion() || !("WebGL2RenderingContext" in window)) return;
+    if (reducedMotion() || !("WebGL2RenderingContext" in window)) return setFlat(true);
     const idle = (cb: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 1200));
     const t = window.setTimeout(() => idle(() => setLoad(true)), 900);
     return () => clearTimeout(t);
@@ -155,10 +158,10 @@ function Stack() {
           <span className="dl-label stack3d__note">{o.stack.note}</span>
         </div>
         <div ref={stage} className={`stack3d__stage ${ready ? "is-live" : ""}`} onPointerMove={hover} onPointerLeave={() => !locked && setSel(null)}>
-          <div className="stack3d__still"><LayerStack layers={o.chip.layers} /></div>
+          {flat ? still : <noscript>{still}</noscript>}
           {load && (
             <Suspense fallback={null}>
-              <ChipStack layers={o.chip.layers} onReady={onReady} api={api} />
+              <ChipStack layers={o.chip.layers} onReady={onReady} onFail={onFail} api={api} />
             </Suspense>
           )}
           <div ref={labels} className="stack3d__labels">

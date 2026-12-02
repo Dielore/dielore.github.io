@@ -53,14 +53,14 @@ function frameGeo(outer: number, inner: number, t: number) {
   return g;
 }
 
-export default function ChipStack({ layers, onReady, api }: { layers: string[]; onReady: () => void; api: { current: StackApi | null } }) {
+export default function ChipStack({ layers, onReady, onFail, api }: { layers: string[]; onReady: () => void; onFail: () => void; api: { current: StackApi | null } }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current!;
-    // our own context (one call; null without WebGL, then the SVG stack simply stays)
+    // our own context (one call; null without WebGL, then the SVG stack is shown instead)
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "high-performance" });
-    if (!ctx) return;
+    if (!ctx) return onFail();
     const gl = new WebGLRenderer({ canvas, context: ctx, antialias: true, alpha: true });
     gl.debug.checkShaderErrors = import.meta.env.DEV;
     gl.setClearColor(0x000000, 0);
